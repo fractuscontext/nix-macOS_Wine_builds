@@ -27,8 +27,8 @@
       self,
     }:
     let
-      # We added linux architectures so GitHub's ubuntu-latest runners
-      # can evaluate the flake and run the 'just update-source' cronjob.
+      # Linux systems are here so GitHub's ubuntu-latest runners can evaluate the
+      # flake and run nvfetcher in the daily update workflow.
       # Builds run on aarch64-darwin and target x86_64-darwin (targetPkgs),
       # so x86_64-darwin is deliberately not a host system here.
       systems = [
@@ -72,50 +72,76 @@
         }
       );
 
-      # Pinned source trees: `nix build .#source-crossover` / `.#source-latest`
+      # Wine builds only on aarch64-darwin; the other systems exist for the dev shell
       packages = forAllSystems (
-        system: import ./nix/sources.nix { pkgs = import nixpkgs { inherit system; }; }
+        system:
+        nixpkgs.lib.optionalAttrs (system == "aarch64-darwin") (
+          let
+            pkgs-aarch64 = nixpkgs.legacyPackages.${system};
+            nur = import ./default.nix {
+              pkgs = pkgs-aarch64;
+              pkgs-x86_64 = nixpkgs-darwin.legacyPackages.x86_64-darwin;
+              nix-dylibbundler = mac-bundler.packages.${system}.default;
+              stdenv = ccacheStdenv;
+            };
+
+            # Every Wine compile goes through ccache: nixpkgs' ccacheStdenv, configured as
+            # on https://wiki.nixos.org/wiki/CCache. The cache lives outside the store, so
+            # builds fail until it exists. Create it once with:
+            #   sudo mkdir -m0770 -p /nix/var/cache/ccache
+            #   sudo chown root:nixbld /nix/var/cache/ccache
+            # With the daemon's sandbox on, also add it to extra-sandbox-paths in nix.conf.
+            ccacheStdenv = pkgs-aarch64.ccacheStdenv.override {
+              extraConfig = ''
+                export CCACHE_COMPRESS=1
+                export CCACHE_SLOPPINESS=random_seed
+                export CCACHE_DIR="/nix/var/cache/ccache"
+                export CCACHE_UMASK=007
+                # Each build runs in a fresh /nix/var/nix/builds/nix-* dir, so hash paths
+                # relative to it; otherwise nearly every compile misses
+                export CCACHE_BASEDIR="$NIX_BUILD_TOP"
+                export CCACHE_NOHASHDIR=1
+                if [ ! -d "$CCACHE_DIR" ]; then
+                  echo "====="
+                  echo "Directory '$CCACHE_DIR' does not exist"
+                  echo "Please create it with:"
+                  echo "  sudo mkdir -m0770 -p '$CCACHE_DIR'"
+                  echo "  sudo chown root:nixbld '$CCACHE_DIR'"
+                  echo "====="
+                  exit 1
+                fi
+                if [ ! -w "$CCACHE_DIR" ]; then
+                  echo "====="
+                  echo "Directory '$CCACHE_DIR' is not accessible for user $(whoami)"
+                  echo "Please verify its access permissions"
+                  echo "====="
+                  exit 1
+                fi
+              '';
+            };
+          in
+          nur
+        )
       );
 
       devShells = forAllSystems (
         system:
         let
           buildPkgs = import nixpkgs { inherit system; };
-          targetPkgs = import nixpkgs-darwin { system = "x86_64-darwin"; };
-          inherit (buildPkgs) lib;
-          isDarwin = buildPkgs.stdenv.isDarwin;
-
-          # Only forced on macOS, avoiding cross-OS evaluation errors
-          toolchain = import ./nix/toolchain.nix { inherit buildPkgs targetPkgs mac-bundler; };
         in
         {
           default = buildPkgs.mkShell {
             name = "wow64-dev-env";
 
-            packages =
-              with buildPkgs;
-              [
-                bashInteractive
-                just
-                nvfetcher
-                git
-                python3
-              ]
-              ++ lib.optionals isDarwin toolchain.packages;
-
-            env = lib.optionalAttrs isDarwin toolchain.env;
+            packages = with buildPkgs; [
+              bashInteractive
+              nvfetcher
+              git
+              python3
+            ];
 
             shellHook = ''
               ${self.checks.${system}.pre-commit-check.shellHook}
-              echo "🍷 Loaded Wow64 build environment"
-              if [ "${lib.boolToString isDarwin}" = "false" ]; then
-                echo "Notice: You are on Linux. Only 'just update-source' and 'just clone' are available here."
-              else
-                echo "Standard Usage:"
-                echo "  just update-source"
-                echo "  just clone crossover"
-                echo "  just all"
-              fi
             '';
           };
         }

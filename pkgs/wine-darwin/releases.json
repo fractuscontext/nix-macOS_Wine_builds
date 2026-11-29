@@ -1,0 +1,117 @@
+[
+  {
+    "version": "11.0",
+    "url": "https://dl.winehq.org/wine/source/11.0/wine-11.0.tar.xz",
+    "hash": "sha256-wHpoV5M8H8YN/1RI1585ySSBwenbWqYo250DWERuBwE="
+  },
+  {
+    "version": "11.1",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.1.tar.xz",
+    "hash": "sha256-v0x8j7XYwfZW8wor6pOHDIXxP/gxGrL2Hd75AOsoy48="
+  },
+  {
+    "version": "11.2",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.2.tar.xz",
+    "hash": "sha256-F1Yie9s/60F1CvqXtErFCiKJCohwSh8PoU2IxPkh4YM="
+  },
+  {
+    "version": "11.3",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.3.tar.xz",
+    "hash": "sha256-u+QhWM/cZzKAlx4Ayb6CCwWBbI9qVouArngpwGxFXiQ="
+  },
+  {
+    "version": "11.4",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.4.tar.xz",
+    "hash": "sha256-GXCkY4HTvCxE1lHQgzY3Dkme64tT3JPL0c5UT3EV5Zg="
+  },
+  {
+    "version": "11.5",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.5.tar.xz",
+    "hash": "sha256-ETcLV+pdVIpU2Syc1l0LpjX08cPq2s4J7RxBn3BeGdE="
+  },
+  {
+    "version": "11.6",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.6.tar.xz",
+    "hash": "sha256-1J0WaXVHj2Ceapzb2goHxlo7eV4GH8RU0/EDTIKNGeA="
+  },
+  {
+    "version": "11.7",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.7.tar.xz",
+    "hash": "sha256-sBqyHHn+3mx71THUadma/Z3N9T6ymviK2sajMutDX58="
+  },
+  {
+    "version": "11.8",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.8.tar.xz",
+    "hash": "sha256-U6qFmV1Ll/ARahxWuKahQXcw71mid4GdLT0xNk6lVrA="
+  },
+  {
+    "version": "11.9",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.9.tar.xz",
+    "hash": "sha256-45zBjbKHNYokNvivSYvtx+RE1V65nvVFtg53i7TqD28="
+  },
+  {
+    "version": "11.10",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.10.tar.xz",
+    "hash": "sha256-5MNevib0+O718hQ+JKH7n9ED8dRhMq1HVUeSJ9CGuOc="
+  },
+  {
+    "version": "11.11",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.11.tar.xz",
+    "hash": "sha256-V9/ZZEi/GV78GxOGExw7oV1LLZ+vL+ujFOg9dD02040="
+  },
+  {
+    "version": "11.12",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.12.tar.xz",
+    "hash": "sha256-07wJEZLZhYRsnyAGXMgfITMfAeIrc2sTHjRJ4TBmcbw="
+  },
+  {
+    "version": "11.13",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.13.tar.xz",
+    "hash": "sha256-lUg5DFBCEmtuzwryy6R3t1qj6ZvpeX6nDVAmN0xQdPE="
+  },
+  {
+    "version": "11.14",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.14.tar.xz",
+    "hash": "sha256-BrO9hyrg1NRUuaDAB3JydwFyDeGE02xoWXCIA4ET7cQ="
+  },
+  {
+    "version": "11.15",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.15.tar.xz",
+    "hash": "sha256-UEbzba4hCxmOppeSd01EAf7tl11GXspsJRyTlEAOwnI="
+  },
+  {
+    "version": "11.16",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.16.tar.xz",
+    "hash": "sha256-xm4gkDQ9zXJ/f3/S+H7gv7CxGHkMHXRat7ikw6QZfy8="
+  },
+  {
+    "version": "11.17",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.17.tar.xz",
+    "hash": "sha256-jnUuKbuikBrZ+RUTk0XG7mcYSwmdQlcE2RWXHKXAVfw="
+  },
+  {
+    "version": "11.18",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.18.tar.xz",
+    "hash": "sha256-xigvbU2uzxHzq5+aK2xZj2e+fijDY7osroo8RLYR56Q="
+  },
+  {
+    "version": "11.19",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.19.tar.xz",
+    "hash": "sha256-SCAGbtpo5VPTMCOf/GKBZKNI0cYj5J0FjgEcWnzalfE="
+  },
+  {
+    "version": "11.20",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.20.tar.xz",
+    "hash": "sha256-6sjKRI+cAIf5YwJrTcJ20eK3+7ZAVu3Ak+Wbu35W/ig="
+  },
+  {
+    "version": "11.21",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.21.tar.xz",
+    "hash": "sha256-WkD1k0Mtgf06FkbbUD8hzkK4iU1tgMNMOki4hu3FTj0="
+  },
+  {
+    "version": "11.22",
+    "url": "https://dl.winehq.org/wine/source/11.x/wine-11.22.tar.xz",
+    "hash": "sha256-8XLpwb5z6GIFferh8OA86VkZmGxd+KGOHAgpw0hjye4="
+  }
+]

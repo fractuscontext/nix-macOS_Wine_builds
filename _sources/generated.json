@@ -1,31 +1,17 @@
 {
-    "crossover-source": {
+    "wine-darwin": {
         "cargoLock": null,
         "date": null,
         "extract": null,
-        "name": "crossover-source",
+        "name": "wine-darwin",
         "passthru": null,
         "pinned": false,
         "src": {
             "name": null,
-            "sha256": "sha256-rJnIyks4SPPoF4QTXwI98ma2HCNFcm6lWlCz4DDdaHI=",
+            "sha256": "sha256-s+7uiDc4Oz7vtl5blYUaJWjR3FRwLLEAIH3QCCsaIn8=",
             "type": "url",
-            "url": "https://media.codeweavers.com/pub/crossover/source/crossover-sources-26.3.0.tar.gz"
+            "url": "https://dl.winehq.org/wine/source/11.x/wine-11.23.tar.xz"
         },
-        "version": "26.3.0"
-    },
-    "wine-latest": {
-        "cargoLock": null,
-        "date": null,
-        "extract": null,
-        "name": "wine-latest",
-        "passthru": null,
-        "pinned": false,
-        "src": {
-            "sha256": "sha256-u5nJGAQDCfurY/wzLfbdmJvji45YavkDKuhHGNiVY3g=",
-            "type": "tarball",
-            "url": "https://gitlab.winehq.org/wine/wine/-/archive/wine-11.22/wine-wine-11.22.tar.gz"
-        },
-        "version": "11.22"
+        "version": "11.23"
     }
 }

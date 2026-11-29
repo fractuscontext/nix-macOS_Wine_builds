@@ -6,20 +6,12 @@
   dockerTools,
 }:
 {
-  crossover-source = {
-    pname = "crossover-source";
-    version = "26.3.0";
+  wine-darwin = {
+    pname = "wine-darwin";
+    version = "11.23";
     src = fetchurl {
-      url = "https://media.codeweavers.com/pub/crossover/source/crossover-sources-26.3.0.tar.gz";
-      sha256 = "sha256-rJnIyks4SPPoF4QTXwI98ma2HCNFcm6lWlCz4DDdaHI=";
-    };
-  };
-  wine-latest = {
-    pname = "wine-latest";
-    version = "11.22";
-    src = fetchTarball {
-      url = "https://gitlab.winehq.org/wine/wine/-/archive/wine-11.22/wine-wine-11.22.tar.gz";
-      sha256 = "sha256-u5nJGAQDCfurY/wzLfbdmJvji45YavkDKuhHGNiVY3g=";
+      url = "https://dl.winehq.org/wine/source/11.x/wine-11.23.tar.xz";
+      sha256 = "sha256-s+7uiDc4Oz7vtl5blYUaJWjR3FRwLLEAIH3QCCsaIn8=";
     };
   };
 }

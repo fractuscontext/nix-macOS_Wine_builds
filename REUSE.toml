@@ -11,6 +11,8 @@ path = [
     ".github/dependabot.yml",
     "nvfetcher.toml",
     "_sources/*",
+    "pkgs/wine-darwin/releases.json",
+    "docs/versions.html",
 
 ]
 precedence = "aggregate"

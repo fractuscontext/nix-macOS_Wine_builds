@@ -1,0 +1,105 @@
+# SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Daily: check for a new Wine 11 release and open a PR bumping the wine-darwin pin.
+# When that bump merges into main, tag the commit wine-<version> and start
+# release-build.yml on main for that tag. (A tag pushed with the workflow's own token
+# doesn't start other workflows, so the release is dispatched explicitly, and on main so
+# its Nix binary cache is saved where every later build can restore it.)
+name: Update Sources
+
+on:
+  schedule:
+    - cron: "17 15 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [_sources/generated.json]
+
+permissions: {}
+
+jobs:
+  bump:
+    if: ${{ github.event_name != 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: nixbuild/nix-quick-install-action@v35
+      - uses: Mic92/hestia@v3
+
+      - name: Update Pins
+        run: |
+          update() {
+            for i in {1..5}; do
+              nix develop --command nvfetcher -c nvfetcher.toml --filter "^$1\$" && return 0
+              echo "nvfetcher $1: attempt $i/5 failed, retrying in 10 seconds..."
+              sleep 10
+            done
+            return 1
+          }
+          version() { jq -r --arg p "$1" '.[$p].version' _sources/generated.json; }
+
+          update wine-darwin
+          echo "wine-darwin $(version wine-darwin)"
+
+      # Keep `nix develop` from installing pre-commit hooks that would run on the bot's commit
+      - name: Disable Git Hooks
+        run: git config core.hooksPath /dev/null
+
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          branch: update/wine-darwin
+          title: "Update Wine to the latest release tag"
+          commit-message: "chore(sources): bump wine-darwin"
+          body: >-
+            Automated nvfetcher run found a new Wine 11 release tag. Before merging, add the
+            previous release to pkgs/wine-darwin/releases.json. The DXMT patcher's version
+            range in pkgs/wine-darwin-dxmt/default.nix already accepts any later 11.x, so
+            check that wine-darwin-dxmt still builds. Merging tags the commit wine-<version> and
+            starts its release build.
+
+  tag:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Tag and Release a Moved Pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A new branch (e.g. the first push to a fresh repo) has no earlier commit to
+          # compare with, so nothing counts as a moved pin
+          if [ -z "${BEFORE//0/}" ]; then
+            echo "No earlier commit to compare with, nothing to release"
+            exit 0
+          fi
+          version() { git show "$1:_sources/generated.json" 2>/dev/null | jq -r '.["wine-darwin"].version // empty'; }
+          new=$(version HEAD)
+          old=$(version "$BEFORE" || true)
+          if [ -z "$new" ] || [ "$new" = "$old" ]; then
+            echo "wine-darwin pin unchanged (${new:-missing}), nothing to release"
+            exit 0
+          fi
+
+          tag="wine-$new"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::notice::$tag already exists; push a new tag or run Release Build by hand to rebuild"
+            exit 0
+          fi
+          git tag "$tag" HEAD
+          git push origin "refs/tags/$tag"
+          gh workflow run release-build.yml --ref main -f tag="$tag"

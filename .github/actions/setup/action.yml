@@ -3,19 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 name: Setup build environment
-description: Nix, binary cache, ccache and a warm dev shell
+description: Nix, binary cache and ccache
 
 inputs:
   trusted:
     description: >-
-      "false" for builds of PR code: caches are only restored, never saved,
-      so they can't be poisoned for release builds.
+      "false" for builds of PR code: the Nix binary cache is only restored, never
+      saved, so it can't be poisoned for release builds.
     default: "true"
-
-outputs:
-  ccache-key:
-    description: Key to save .ccache under with actions/cache/save
-    value: ${{ steps.ccache.outputs.cache-primary-key }}
 
 runs:
   using: composite
@@ -25,15 +20,29 @@ runs:
     - if: inputs.trusted == 'true'
       uses: Mic92/hestia@v3
 
-    # Saved by the calling workflow (actions/cache/save, if: always()), so a failed
-    # build still keeps its ccache; the combined actions/cache only saves on success
-    - id: ccache
-      uses: actions/cache/restore@v6
-      with:
-        path: .ccache
-        key: ${{ runner.os }}-ccache-${{ github.run_id }}-${{ github.run_attempt }}
-        restore-keys: ${{ runner.os }}-ccache-
-
-    - name: Preheat Nix Environment
+    # Every release carries its build's ccache as a ccache.tar asset (see
+    # release-build.yml). Release assets aren't scoped to a branch or tag, unlike
+    # actions/cache, so every run on every ref starts from the latest release's ccache.
+    - name: Restore ccache
       shell: bash
-      run: nix develop --command true
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p .ccache
+        if gh release download --repo "$GITHUB_REPOSITORY" --pattern ccache.tar --dir "$RUNNER_TEMP" 2>/dev/null; then
+          tar -xf "$RUNNER_TEMP/ccache.tar" -C .ccache
+          rm -f "$RUNNER_TEMP/ccache.tar"
+          echo "Restored ccache from the latest release ($(du -sh .ccache | cut -f1))"
+        else
+          echo "No release with a ccache yet, starting with an empty cache"
+        fi
+
+    # The flake builds Wine through ccache in /nix/var/cache/ccache (see flake.nix);
+    # point that at .ccache. Writable by everyone, since Nix may build as nixbld users
+    # rather than the runner
+    - name: Link ccache Directory
+      shell: bash
+      run: |
+        chmod -R a+rwX .ccache
+        sudo mkdir -p /nix/var/cache
+        sudo ln -sfn "$PWD/.ccache" /nix/var/cache/ccache

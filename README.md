@@ -4,216 +4,234 @@ SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 SPDX-License-Identifier: GPL-3.0-only
 -->
 
-<!-- markdownlint-disable MD013 MD033 MD041 -->
-<div align="center">
+<!-- markdownlint-disable MD013 MD033 MD041 MD059 -->
 
-  <h1>Compiling Wine 11 for macOS</h1>
+# Wine binaries for macOS (with CEF patches & Nix)
 
-  <p>Safer, reproducible Wine builds for macOS.</p>
+[![Release build status](https://github.com/fractuscontext/wine-darwin-nix/actions/workflows/release-build.yml/badge.svg)](https://github.com/fractuscontext/wine-darwin-nix/actions/workflows/release-build.yml)
 
-  <p>
-    <a href="https://github.com/fractuscontext/nix-wine-macos/actions/workflows/ci.yml"><img src="https://github.com/fractuscontext/nix-wine-macos/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
-    <a href="https://nixos.org/"><img src="https://img.shields.io/badge/Nix-flake-5277c3?logo=nixos&logoColor=white" alt="Nix flake" /></a>
-    <img src="https://img.shields.io/badge/macOS-x86__64%20%E2%89%A5%2015-000000?logo=apple&logoColor=white" alt="macOS >= 15 | x86_64" />
-    <a href="LICENSES/GPL-3.0-only.txt"><img src="https://img.shields.io/badge/License-GPL--3.0--only-blue" alt="GPL-3.0-only" /></a>
-  </p>
+Wine 11 builds for macOS with CEF patches (so Steam works), [DXMT](https://github.com/3Shain/dxmt) v0.80, and MoltenVK.
 
-</div>
+Everything in this repo is proudly built with [![Nix](https://img.shields.io/badge/Nix-5277C3?logo=nixos&logoColor=white)](https://nixos.org/) on GitHub Actions; so it's reproducible, has zero hidden dependency, and skips Xcode entirely (unlike most builds), and you can build it yourself.
 
----
-
-## Why?
-
-Similar to [Gcenx/macOS_Wine_builds](https://github.com/Gcenx/macOS_Wine_builds), but safer and more transparent.
-
-Most community builds are uploaded by hand, so a compromised machine or a broken Xcode install turns into a supply-chain risk nobody can detect.
+Latest build: [![Latest release](https://img.shields.io/github/v/release/fractuscontext/wine-darwin-nix?label=download)](https://github.com/fractuscontext/wine-darwin-nix/releases/latest)
 
 ## What works
 
-- [x] GnuTLS (Working)
-- [x] MoltenVK / Vulkan (Working)
-- [x] DXMT v0.80  (Working)
-- [ ] OpenGL 4.2+ (Not Working)
-
-Two source forks are available:
-
-| Fork | Source | Release tag looks like |
+| Feature | Status | Under the hood |
 | --- | --- | --- |
-| `latest` | The upstream WineHQ release tag, checked daily | `wine-11.20-…` |
-| `crossover` | CodeWeavers' CrossOver sources | `cx-26.3.0-…` |
+| **Steam & CEF launchers** | Works | Cross-process Metal patches for GPU-accelerated Chromium rendering |
+| **DirectX 10 & 11** | Works | [DXMT](https://github.com/3Shain/dxmt) v0.80 (Metal backend) |
+| **Vulkan** | Works | MoltenVK |
+| **Networking & media** | Works | GnuTLS (HTTPS) and GStreamer (audio/video) |
+| **OpenGL 4.2+** | No | macOS caps OpenGL support at 4.1 |
 
-## Quick start
+## Get Started (Github Releases)
 
-You need [Nix](https://nixos.org/download/) with flakes enabled on an Apple Silicon Mac. The build runs natively on aarch64 and cross-compiles x86_64 Wine with Clang.
+Requirement: Apple Silicon + macOS 15 + Rosetta 2 (`softwareupdate --install-rosetta`).
 
-```bash
-git clone https://github.com/fractuscontext/nix-wine-macos.git
-cd nix-wine-macos
-nix develop
-just clone latest   # or: just clone crossover
-just all
-```
-
-Wine binary ends up in `output/wow64`. Run it with `./output/wow64/usr/local/bin/wine winecfg`.
-
-## Manual Build
-
-`just all` runs the steps below in order. Each one is also a recipe of its own, which helps when one step fails and you want to rerun only that step.
+Download `wine-<version>-patched.zip` from [![here](https://img.shields.io/badge/here-2ea44f)](https://github.com/fractuscontext/wine-darwin-nix/releases/latest), unzip it, clear the macOS quarantine flag if Gatekeeper blocks you:
 
 ```bash
-nix develop         # install deps & stuff
-just clone latest   # copies source tree out of the Nix store into `sources/wine`
-
-# Alternatively, use your own source:
-# git clone --depth 1 --branch wine-11.20 https://gitlab.winehq.org/wine/wine.git sources/wine
-
-just configure      # configures, please see ./justfile for flag list
-just make           # calls make
-just install        # calls make install, installs into `output/wow64/usr/local`.
-just install-dxmt   # replaces with DXMT
-just bundle         # Copies dylib to make `output/wow64` is self-contained and portable.
+xattr -dr com.apple.quarantine wine-darwin-dxmt-*/
 ```
+
+Then run anything you need, like `clock` or [Steam Installer](https://store.steampowered.com/about):
 
 ```bash
-./output/wow64/usr/local/bin/wine winecfg
+./wine-darwin-dxmt-*/bin/wine clock
 ```
 
-Other commands:
+## Get Started (Nix flakes)
 
-| Command | What it does |
-| --- | --- |
-| `just shell` | Opens a shell with the exact build environment, for running compile commands by hand |
-| `just update-source [pin]` | Updates the source pins with nvfetcher, either all of them or one (`wine-latest`, `crossover-source`) |
-| `just src=../wine out=/tmp/wow64 all` | Builds a different source tree into a different output directory |
+Add this repository to your flake's inputs:
 
-Releases are tagged `<flavour>-<yy>.<mmdd>.<hhmm>` in UTC, e.g. `wine-11.20-26.1026.1932` or `cx-26.3.0-26.1026.1932`.
+```nix
+inputs.wine-darwin-nix.url = "github:fractuscontext/wine-darwin-nix";
+```
 
-## Debugging
+Then add a package wherever your configuration lists packages, for example in nix-darwin or Home Manager (with `inputs` passed to your modules, e.g. through `specialArgs`):
 
-> [!TIP]
-> Run compile commands by hand only inside `just shell`. Outside it, the host's `clang`/`ld` gets picked up and the errors mislead you (e.g. `no such file or directory: 'libgcc.a'` or `invalid linker name '-fuse-ld=lld'`).
+```nix
+# nix-darwin
+environment.systemPackages = [ inputs.wine-darwin-nix.packages.aarch64-darwin.wine-darwin-dxmt ];
+
+# Home Manager
+home.packages = [ inputs.wine-darwin-nix.packages.aarch64-darwin.wine-darwin-dxmt ];
+```
+
+Or run it straight from the command line:
+
+```bash
+nix run github:fractuscontext/wine-darwin-nix#wine-darwin-dxmt -- winecfg
+```
+
+Note: The packages build through ccache, so create its cache directory once before your first build:
+
+```bash
+sudo mkdir -m0770 -p /nix/var/cache/ccache
+sudo chown root:nixbld /nix/var/cache/ccache
+```
+
+To use the latest Wine build, use `wine-darwin-dxmt`, which is the newest Wine 11 with DXMT and the Steam patches (the same build as the releases), or `wine-darwin` for the same Wine without them.
+
+You can also pick a specific version, such as `wine_11_21-darwin-dxmt` or `wine_11_21-darwin`; see [`docs/versions.html`](docs/versions.html) for every version and which ones have the Steam patches, or list all packages with:
+
+```bash
+nix eval --json github:fractuscontext/wine-darwin-nix#packages.aarch64-darwin --apply builtins.attrNames
+```
+
+## Development with Nix
+
+### Creating portable (non-Nix) Wine builds
+
+This repo also provides `create-portable`, a script that bundles the deps of any of the flake's Wine packages above into a standalone zip that runs on any Mac without Nix via [nix-dylibbundler](./nix-dylibbundler/README.md)
+
+```bash
+nix run github:fractuscontext/wine-darwin-nix#create-portable -- \
+  -i "$(nix build --print-out-paths github:fractuscontext/wine-darwin-nix#wine-darwin-dxmt)" -o my-wine.zip
+```
+
+```text
+Usage: create-portable -i STORE_PATH -o FILE.zip
+  -i  a wine-darwin build, e.g. $(nix build --print-out-paths .#wine-darwin-dxmt)
+  -o  zip to write; its top directory is the store path's name without the hash
+```
+
+### Running WineTest / smoke testss
+
+`winetest-wrapper` runs [WineTest](https://gitlab.winehq.org/wine/wine/-/wikis/Conformance-Tests) against a Wine build in a throwaway prefix:
+
+```bash
+nix run github:fractuscontext/wine-darwin-nix#winetest-wrapper -- -i result -a 64 -- -c -o out64.report d3d11 dxgi
+```
+
+```text
+Usage: winetest-wrapper -i WINE_PATH [-a 32|64] [-- WINETEST_ARGS...]
+  -i  a Wine build, e.g. $(nix build --print-out-paths .#wine-darwin-dxmt)
+  -a  32 runs winetest.exe, 64 runs winetest64.exe (default 64)
+  WINETEST_ARGS go to WineTest, e.g. -- -c -t ci -o report.txt d3d11
+Uses a throwaway Wine prefix unless WINEPREFIX is set, with Wine Mono and
+Wine Gecko disabled (mscoree,mshtml=) so setting it up never waits for input.
+```
+
+Keep the report local with `-o`, because test.winehq.org doesn't accept results from patched builds like `wine-darwin-dxmt`.
+
+## Retina displays
+
+Wine renders at the scaled resolution by default, which makes text and UI look blurry on a Retina display. To render at the panel's native resolution, turn on the Mac driver's Retina mode in your prefix and double the DPI from 96 to 192, so that windows keep their usual size:
+
+```bash
+wine reg add 'HKCU\Software\Wine\Mac Driver' /v RetinaMode /t REG_SZ /d Y /f
+wine reg add 'HKCU\Control Panel\Desktop' /v LogPixels /t REG_DWORD /d 192 /f
+wineserver -k
+```
+
+The settings apply from the next Wine start. You can also set the DPI in `winecfg` under **Graphics → Screen resolution**. Some games misbehave with Retina mode on, so if a game renders at the wrong size or misplaces its mouse input, set `RetinaMode` back to `N` for that prefix.
+
+## Debugging Wine
+
+In the commands below, set the `WINE` shell variable to the path of your `wine` executable; for example, `WINE=result/bin/wine` from a `nix build`, or `WINE=./wine-darwin-dxmt-<version>/bin/wine` from an extracted release archive.
+
+### Debugging CEF rendering without Steam
 
 <details>
-<summary><b><code>winegcc</code> / <code>winebuild</code> errors</b></summary>
+<summary>Click to reveal: Running cefclient to isolate GPU and font issues</summary>
+
+Download the Windows 64-bit Sample Application (`cefclient`) from [CEF builds](https://cef-builds.spotifycdn.com/index.html) and extract it to `/tmp/cef`. It exercises the exact out-of-process GPU pipeline Steam uses without requiring a login or launcher:
 
 ```bash
-nix develop --command just shell
-
-# Inside the build shell:
-tools/winegcc/winegcc -o dlls/atmlib/x86_64-windows/atmlib.dll \
-  --wine-objdir . -b x86_64-w64-mingw32 -Wl,--wine-builtin -shared \
-  dlls/atmlib/atmlib.spec -Wb,--prefer-native dlls/atmlib/x86_64-windows/main.o \
-  dlls/winecrt0/x86_64-windows/libwinecrt0.a dlls/ucrtbase/x86_64-windows/libucrtbase.a \
-  dlls/kernel32/x86_64-windows/libkernel32.a dlls/ntdll/x86_64-windows/libntdll.a
+WINEPREFIX=/tmp/cefprefix "$WINE" /tmp/cef/Release/cefclient.exe --url=chrome://gpu --enable-logging=stderr 2> /tmp/cef.log
 ```
+
+A healthy build renders the page, reports hardware acceleration on `chrome://gpu`, and resizes cleanly without blacking out. If the window stays black, pinpoint the layer that failed:
+
+```bash
+grep -c 'cross-process swapchain not supported' /tmp/cef.log   # DXMT rejected swapchain: dxmt-cross-process.py missing
+grep -ci 'gpu process.*exit\|crash' /tmp/cef.log                # GPU process is crash-looping
+WINEDEBUG=+macdrv "$WINE" /tmp/cef/Release/cefclient.exe 2>&1 | grep 'Cross-process child'  # patch 0002 missing
+```
+
+If pages render with missing text, check the log for `cannot find the FreeType font library` (without FreeType, Wine enumerates fonts but cannot rasterize them). Pass `--disable-gpu` (or `-cef-disable-gpu` for Steam) as a software-rendering control test.
 
 </details>
 
+### Verifying MoltenVK and DXMT
+
 <details>
-<summary><b>Validating msync</b></summary>
+<summary>Click to reveal: Using DxCapsViewer to collect diagnostic data</summary>
+
+Grab the [DxCapsViewer](https://github.com/microsoft/DxCapsViewer) release `.exe`. Inspect MoltenVK's version and detected Apple GPU:
 
 ```bash
-WINEMSYNC=1 WINEDEBUG="+msync" ./output/wow64/usr/local/bin/wine winecfg
-# Expected output: msync: up and running.
+MVK_CONFIG_LOG_LEVEL=3 "$WINE" /path/to/dxcapsviewer.exe
 ```
+
+Verify DXMT DLL loading and toggle Apple's Metal Performance HUD:
+
+```bash
+WINEDLLOVERRIDES="dxgi,d3d11,d3d10core=b" WINEDEBUG=+loaddll MTL_HUD_ENABLED=1 \
+  "$WINE" /path/to/dxcapsviewer.exe 2>&1 | grep -iE "err:module|winemetal|d3d11|dxgi"
+```
+
+DXMT v0.80 targets Direct3D 10 and 11 only—D3D9 falling back to `wined3d` (logging `wined3d_guess_card_vendor "Apple"`) is expected.
 
 </details>
 
+### Wine fails to load `kernel32.dll` (GStreamer deadlock)
+
 <details>
-<summary><b><code>kernel32.dll</code> panic (GStreamer deadlock)</b></summary>
+<summary>Click to reveal: Disabling winegstreamer to isolate prefix startup deadlocks</summary>
 
 ```text
 wine: could not load kernel32.dll, status c0000135
 ```
 
-To check whether GStreamer is breaking prefix initialisation:
+Test whether GStreamer is blocking prefix initialization by launching a fresh prefix with `winegstreamer` disabled:
 
 ```bash
-rm -rf ~/.wine                                                       # remove the broken prefix
-WINEDLLOVERRIDES="winegstreamer=d" ./output/wow64/usr/local/bin/wine clock   # boot without GStreamer
+rm -rf ~/.wine
+WINEDLLOVERRIDES="winegstreamer=d" "$WINE" clock
 ```
 
-If clock opens now, GStreamer's dependencies are either missing from the bundle or deadlocking against host libraries. See [WineHQ #51086](https://bugs.winehq.org/show_bug.cgi?id=51086).
+If `clock` starts cleanly, GStreamer's dylibs are either missing from the portable bundle or deadlocking against host libraries (see [WineHQ #51086](https://bugs.winehq.org/show_bug.cgi?id=51086)).
 
 </details>
 
-<details>
-<summary><b>GnuTLS</b></summary>
+### HTTPS / TLS connections fail (GnuTLS)
 
-Find where `dlopen` fails:
+<details>
+<summary>Click to reveal: Tracing libgnutls loading and verifying dylib linkage</summary>
+
+Trace where `dlopen` fails:
 
 ```bash
-WINEDEBUG=+module ./output/wow64/usr/local/bin/wine iexplore.exe "https://google.com" 2>&1 | grep -E "(dlopen|gnutls)"
+WINEDEBUG=+module "$WINE" iexplore.exe "https://google.com" 2>&1 | grep -E "(dlopen|gnutls)"
 ```
 
-The failure looks like this:
+Typical failure signature:
 
 ```text
 0244:err:winediag:process_attach Failed to load libgnutls, secure connections will not be available.
 ```
 
-Check the libraries are in the bundle and linked to Wine's crypto modules:
+In a portable archive, confirm `libgnutls` is present and linked from Wine's crypto modules:
 
 ```bash
-cd ./output/wow64/usr/local/lib/wine/x86_64-unix
-ls -l | grep gnutls                 # what's actually bundled
-otool -L bcrypt.so | grep gnutls    # crypto modules (not avicap32.so, that's webcams)
-otool -L crypt32.so | grep gnutls
-otool -L avicap32.so                # general dylib linkage and loader paths
+cd wine-darwin-dxmt-*/lib/wine/x86_64-unix
+ls -l | grep gnutls
+otool -L bcrypt.so crypt32.so | grep gnutls
 ```
 
-To test whether `dyld` can load the library without Wine, use an x86_64 Python from the `nixpkgs-26.05-darwin` channel. The host's `arch -x86_64 python3` is not equivalent.
+To verify `dyld` resolution outside Wine, load the dylib from `x86_64` Python via `nixpkgs-26.05-darwin` (macOS's `arch -x86_64 python3` does not behave identically):
 
 ```bash
 nix shell --system x86_64-darwin nixpkgs/nixpkgs-26.05-darwin#python3
-python3 -c "import ctypes; ctypes.cdll.LoadLibrary('./libgnutls.30.dylib')" || \
-python3 -c "import ctypes; ctypes.cdll.LoadLibrary('./libgnutls.dylib')"
+python3 -c "import ctypes; ctypes.cdll.LoadLibrary('./libgnutls.30.dylib')"
 ```
-
-</details>
-
-<details>
-<summary><b>Validating MoltenVK</b></summary>
-
-```bash
-env MVK_CONFIG_LOG_LEVEL=3 /path_to/wine /path_to/dxcapsviewer.exe
-```
-
-Expected output:
-
-```text
-[mvk-info] MoltenVK version 1.4.1, supporting Vulkan version 1.4.341.
-  The following 153 Vulkan extensions are supported:
-  VK_KHR_16bit_storage v1
-  ...
-[mvk-info] GPU device:
-  model: Apple M2
-  type: Integrated
-  vendorID: 0x106b
-  ...
-```
-
-</details>
-
-<details>
-<summary><b>Running with DXMT</b></summary>
-
-Grab the [DxCapsViewer](https://github.com/microsoft/DxCapsViewer) release `.exe` for testing.
-
-```bash
-WINE="./output/wow64/usr/local/bin/wine"
-export WINEPREFIX="$HOME/.wine"
-export WINEDLLOVERRIDES="dxgi,d3d11,d3d10core=b"
-export WINEDEBUG=+loaddll
-export MTL_HUD_ENABLED=1
-
-"$WINE" /path/to/dxcapsviewer.exe 2>&1 | grep -iE "err:module|winemetal|d3d11|dxgi"
-```
-
-DXMT 0.8 only supports DirectX 10/11. D3D9 falls back to `wined3d` and logs `wined3d_guess_card_vendor "Apple"`; that's expected.
 
 </details>
 
 ## License
 
-[GPL-3.0-only](LICENSES/GPL-3.0-only.txt). Generated and config files are [CC0-1.0](LICENSES/CC0-1.0.txt) (see [`REUSE.toml`](REUSE.toml)).
+[GPL-3.0-only](LICENSES/GPL-3.0-only.txt). Generated and configuration files are licensed under [CC0-1.0](LICENSES/CC0-1.0.txt) (see [`REUSE.toml`](REUSE.toml)).
