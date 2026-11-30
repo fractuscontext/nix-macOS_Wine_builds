@@ -37,7 +37,7 @@ runs:
           echo "No release with a ccache yet, starting with an empty cache"
         fi
 
-    # The flake builds Wine through ccache in /nix/var/cache/ccache (see flake.nix);
+    # The flake builds Wine through ccache in /nix/var/cache/ccache (see nix/ccache-stdenv.nix);
     # point that at .ccache. Writable by everyone, since Nix may build as nixbld users
     # rather than the runner
     - name: Link ccache Directory

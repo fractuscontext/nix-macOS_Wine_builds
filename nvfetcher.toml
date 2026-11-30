@@ -1,6 +1,6 @@
-# Newest Wine 11 release, built as wine-darwin. Earlier releases are recorded in
-# pkgs/wine-darwin/releases.json; move this one there when it is superseded. Only 11.x
+# Newest Wine 11 release, built as wine-unstable. Earlier releases are recorded in
+# pkgs/wine-releases.json; move this one there when it is superseded. Only 11.x
 # tags count, since Wine 12 will likely need a new toolchain.
-[wine-darwin]
+[wine]
 src.cmd = "git ls-remote --tags --refs https://gitlab.winehq.org/wine/wine.git 'wine-11.*' | sed 's|.*refs/tags/wine-||' | grep -E '^11[.][0-9]+([.][0-9]+)?$' | sort -V | tail -n 1"
 fetch.url = "https://dl.winehq.org/wine/source/11.x/wine-$ver.tar.xz"

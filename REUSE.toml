@@ -11,10 +11,18 @@ path = [
     ".github/dependabot.yml",
     "nvfetcher.toml",
     "_sources/*",
-    "pkgs/wine-darwin/releases.json",
+    "pkgs/wine-releases.json",
+    "docs/index.html",
     "docs/versions.html",
 
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "None"
 SPDX-License-Identifier = "CC0-1.0"
+
+# Patches to Wine, which carry Wine's licence
+[[annotations]]
+path = ["pkgs/**/*.diff", "pkgs/**/*.patch"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "The Wine project authors"
+SPDX-License-Identifier = "LGPL-2.1-or-later"

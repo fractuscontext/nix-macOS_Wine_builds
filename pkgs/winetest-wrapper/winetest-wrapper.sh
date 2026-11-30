@@ -9,7 +9,7 @@
 
 usage() {
   echo "Usage: winetest-wrapper -i WINE_PATH [-a 32|64] [-- WINETEST_ARGS...]"
-  echo "  -i  a Wine build, e.g. \$(nix build --print-out-paths .#wine-darwin-dxmt)"
+  echo "  -i  a Wine build, e.g. \$(nix build --print-out-paths .#wine_11_22)"
   echo "  -a  32 runs winetest.exe, 64 runs winetest64.exe (default 64)"
   echo "  WINETEST_ARGS go to WineTest, e.g. -- -c -t ci -o report.txt d3d11"
   echo "Uses a throwaway Wine prefix unless WINEPREFIX is set, with Wine Mono and"

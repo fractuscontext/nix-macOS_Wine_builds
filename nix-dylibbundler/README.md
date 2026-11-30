@@ -90,3 +90,4 @@ outputs = { self, nixpkgs, mac-bundler }: {
     }}
   '';
 };
+```

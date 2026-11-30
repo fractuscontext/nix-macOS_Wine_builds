@@ -2,11 +2,12 @@
 #
 # SPDX-License-Identifier: GPL-3.0-only
 
-# Wine WoW64 (x86_64 + i386) for macOS, built from a Wine 11 release tarball (version
-# and src come from the caller; default.nix passes the upstream pin or an entry of
-# releases.json). Build tools come from pkgs-aarch64 and run natively on Apple Silicon, while the
-# libraries and SDK come from pkgs-x86_64; Wine's generated Intel tools and configure
-# probes run under Rosetta. Plain install into $out: no dylib bundling or DXMT.
+# Wine WoW64 (x86_64 + i386) for macOS, the recipe for Wine 11.0 to 11.22, built from a
+# release tarball (version and src come from the caller; default.nix passes the
+# upstream pin or an entry of pkgs/wine-releases.json). Build tools come from
+# pkgs-aarch64 and run natively on Apple Silicon, while the libraries and SDK come from
+# pkgs-x86_64; Wine's generated Intel tools and configure probes run under Rosetta.
+# Plain install into $out: no dylib bundling or DXMT.
 #
 # Compiles with stdenv.cc.cc, the unwrapped clang, so cc-wrapper's host flags never
 # apply; `override { stdenv = ccacheStdenv; }` swaps it for nixpkgs' ccache-links
@@ -54,7 +55,7 @@ let
   libresolv = pkgs-x86_64.darwin.libresolv;
 in
 pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
-  pname = "wine-darwin";
+  pname = "wine";
   inherit version src;
 
   strictDeps = true;
@@ -180,20 +181,11 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
   passthru = {
     # The x86_64 libraries Wine links against, for packages that bundle them
     inherit targetDeps;
-
-    # The same build stopped after ./configure (patches applied), keeping config.log:
-    # a quick check that the toolchain and dependencies still fit. Built from
-    # finalPackage, so a variant's .configure includes that variant's changes.
-    configure = finalAttrs.finalPackage.overrideAttrs (old: {
-      pname = "${old.pname}-configure";
-      dontBuild = true;
-      dontInstall = true;
-      dontFixup = true;
-      postConfigure = ''
-        mkdir -p $out
-        cp config.log $out/
-      '';
-    });
+  }
+  # withPatches, extraPatches and .configure
+  // import ../../nix/wine-passthru.nix {
+    inherit lib finalAttrs;
+    inherit (pkgs-aarch64) callPackage;
   };
 
   meta = {

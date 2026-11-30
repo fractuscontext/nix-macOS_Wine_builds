@@ -1,9 +1,9 @@
 {
-    "wine-darwin": {
+    "wine": {
         "cargoLock": null,
         "date": null,
         "extract": null,
-        "name": "wine-darwin",
+        "name": "wine",
         "passthru": null,
         "pinned": false,
         "src": {

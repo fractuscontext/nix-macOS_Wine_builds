@@ -6,8 +6,8 @@
   dockerTools,
 }:
 {
-  wine-darwin = {
-    pname = "wine-darwin";
+  wine = {
+    pname = "wine";
     version = "11.23";
     src = fetchurl {
       url = "https://dl.winehq.org/wine/source/11.x/wine-11.23.tar.xz";
