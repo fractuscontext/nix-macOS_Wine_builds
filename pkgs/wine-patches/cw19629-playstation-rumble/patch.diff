@@ -1,0 +1,21 @@
+Enable rumble over Bluetooth for PS4 and PS5 controllers.
+
+CrossOver CW HACK 19629, extracted from the CrossOver 26.3.0 source release (Wine 11.0 base,
+LGPL-2.1-or-later): only the changes marked with these hack numbers, re-diffed against
+upstream Wine 11.0.
+
+--- a/dlls/winebus.sys/bus_sdl.c
++++ b/dlls/winebus.sys/bus_sdl.c
+@@ -1148,6 +1148,12 @@
+     pSDL_JoystickGetType = dlsym(sdl_handle, "SDL_JoystickGetType");
+     pSDL_JoystickGetSerial = dlsym(sdl_handle, "SDL_JoystickGetSerial");
+ 
++#ifdef __APPLE__
++    /* CW HACK 19629: Enable rumble over BT for PS4/PS5 controllers. */
++    pSDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4_RUMBLE, "1");
++    pSDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE, "1");
++#endif
++
+     if (pSDL_Init(SDL_INIT_GAMECONTROLLER | SDL_INIT_HAPTIC) < 0)
+     {
+         ERR("could not init SDL: %s\n", pSDL_GetError());

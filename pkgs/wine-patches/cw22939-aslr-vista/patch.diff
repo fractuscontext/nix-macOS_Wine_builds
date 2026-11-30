@@ -1,0 +1,18 @@
+Only use ASLR for programs built for Windows Vista or later.
+
+CrossOver CW HACK 22939, extracted from the CrossOver 26.3.0 source release (Wine 11.0 base,
+LGPL-2.1-or-later): only the changes marked with these hack numbers, re-diffed against
+upstream Wine 11.0.
+
+--- a/dlls/ntdll/unix/virtual.c
++++ b/dlls/ntdll/unix/virtual.c
+@@ -3400,7 +3400,8 @@
+         return status;
+     }
+ 
+-    if (!image_info->map_addr &&
++    if (peb->OSMajorVersion > 5 && /* CW HACK 22939: ASLR is supported only on Windows Vista and later */
++        !image_info->map_addr &&
+         (image_info->image_charact & IMAGE_FILE_DLL) &&
+         (image_info->image_flags & IMAGE_FLAGS_ImageDynamicallyRelocated))
+     {

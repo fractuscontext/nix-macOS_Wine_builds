@@ -1,0 +1,27 @@
+CX_FWD_COMPAT_GL_CTX=1 requests forward-compatible OpenGL contexts.
+
+CrossOver CW HACK 24834, extracted from the CrossOver 26.3.0 source release (Wine 11.0 base,
+LGPL-2.1-or-later): only the changes marked with these hack numbers, re-diffed against
+upstream Wine 11.0.
+
+--- a/dlls/winemac.drv/opengl.c
++++ b/dlls/winemac.drv/opengl.c
+@@ -2157,9 +2157,18 @@
+         }
+     }
+ 
++
+     if ((major == 3 && (minor == 2 || minor == 3)) ||
+         (major == 4 && (minor == 0 || minor == 1)))
+     {
++        /* CW Hack 24834 */
++        const char *fwd_compat_context = getenv("CX_FWD_COMPAT_GL_CTX");
++        if (fwd_compat_context && fwd_compat_context[0] == '1')
++        {
++            if (!(flags & WGL_CONTEXT_FORWARD_COMPATIBLE_BIT_ARB))
++                flags |= WGL_CONTEXT_FORWARD_COMPATIBLE_BIT_ARB;
++        }
++
+         if (!(flags & WGL_CONTEXT_FORWARD_COMPATIBLE_BIT_ARB))
+         {
+             WARN("OS X only supports forward-compatible 3.2+ contexts\n");

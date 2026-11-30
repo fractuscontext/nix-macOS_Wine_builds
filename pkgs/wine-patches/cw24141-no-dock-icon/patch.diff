@@ -1,0 +1,38 @@
+Don't create Dock icons for helper processes such as GOG Galaxy's notification renderer.
+
+CrossOver CW HACK 24141, extracted from the CrossOver 26.3.0 source release (Wine 11.0 base,
+LGPL-2.1-or-later): only the changes marked with these hack numbers, re-diffed against
+upstream Wine 11.0.
+
+--- a/dlls/winemac.drv/cocoa_app.m
++++ b/dlls/winemac.drv/cocoa_app.m
+@@ -229,6 +229,29 @@
+             NSString* bundleName;
+             NSString* title;
+             NSMenuItem* item;
++
++            /* CW HACK 24141: Prevent dock icon creation for certain apps. */
++            {
++                static NSArray *blacklistedProcesses;
++                static dispatch_once_t onceToken;
++                NSString *exeName;
++
++                dispatch_once(&onceToken, ^{
++                    blacklistedProcesses = [@[
++                        @"GOG Galaxy Notifications Renderer.exe",  /* Hack 24141 */
++                    ] retain];
++                });
++
++                exeName = [NSRunningApplication currentApplication].executableURL.lastPathComponent;
++                if ([blacklistedProcesses containsObject:exeName])
++                {
++                    /* Try to honor the activation request regardless. */
++                    if (activateIfTransformed)
++                        [self tryToActivateIgnoringOtherApps:YES];
++
++                    return;
++                }
++            }
+ 
+             [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+ 

@@ -1,0 +1,18 @@
+Treat a desktop named root like the default desktop in explorer.
+
+CrossOver CW HACK 24270, extracted from the CrossOver 26.3.0 source release (Wine 11.0 base,
+LGPL-2.1-or-later): only the changes marked with these hack numbers, re-diffed against
+upstream Wine 11.0.
+
+--- a/programs/explorer/desktop.c
++++ b/programs/explorer/desktop.c
+@@ -1185,7 +1185,8 @@
+ 
+     if (!(desk = GetThreadDesktop( GetCurrentThreadId() )) ||
+         !GetUserObjectInformationW( desk, UOI_NAME, desk_name, ARRAY_SIZE( desk_name ), NULL ) ||
+-        wcscmp( desk_name, L"Default" ))
++        (wcscmp( desk_name, L"Default" ) &&
++         wcscmp( desk_name, L"root" ) /* CW Hack 24270 */))
+     {
+         return;
+     }

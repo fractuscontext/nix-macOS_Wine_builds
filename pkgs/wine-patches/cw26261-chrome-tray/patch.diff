@@ -1,0 +1,29 @@
+Don't send session-end messages to Chromium's Chrome_StatusTrayWindow.
+
+CrossOver CW HACK 26261, extracted from the CrossOver 26.3.0 source release (Wine 11.0 base,
+LGPL-2.1-or-later): only the changes marked with these hack numbers, re-diffed against
+upstream Wine 11.0.
+
+--- a/dlls/winemac.drv/dllmain.c
++++ b/dlls/winemac.drv/dllmain.c
+@@ -50,6 +50,20 @@
+     struct quit_info *qi = (struct quit_info*)lp;
+     DWORD pid;
+ 
++    /* CW Hack #26261 */
++    {
++        static const WCHAR chrome_statustraywindowW[] = {'C','h','r','o','m','e','_','S','t','a','t','u','s','T','r','a','y','W','i','n','d','o','w',0};
++        WCHAR buffer[sizeof(chrome_statustraywindowW) / sizeof(WCHAR)];
++        UNICODE_STRING name = { .Buffer = buffer, .MaximumLength = sizeof(chrome_statustraywindowW) };
++
++        if (NtUserGetClassName(hwnd, FALSE, &name) &&
++            !memcmp(chrome_statustraywindowW, buffer, sizeof(chrome_statustraywindowW)))
++        {
++            WARN("HACK: not sending session end messages to Chrome_StatusTrayWindow hwnd %p\n", hwnd);
++            return TRUE;
++        }
++    }
++
+     NtUserGetWindowThread(hwnd, &pid);
+     if (pid == GetCurrentProcessId())
+     {

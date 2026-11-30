@@ -1,0 +1,18 @@
+Draw the Quicken main window without Cocoa window decorations.
+
+CrossOver CW HACK 16933, extracted from the CrossOver 26.3.0 source release (Wine 11.0 base,
+LGPL-2.1-or-later): only the changes marked with these hack numbers, re-diffed against
+upstream Wine 11.0.
+
+--- a/dlls/winemac.drv/window.c
++++ b/dlls/winemac.drv/window.c
+@@ -1564,6 +1564,9 @@
+ {
+     struct macdrv_window_features wf = get_window_features_for_style(style, ex_style, FALSE);
+ 
++    /* CW HACK 16933: No Cocoa window decorations for the Quicken main window. */
++    if (is_main_quicken_window(hwnd)) return FALSE;
++
+     *style_mask = ex_style = 0;
+     if (wf.title_bar)
+     {

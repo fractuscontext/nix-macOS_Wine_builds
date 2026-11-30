@@ -1,0 +1,138 @@
+Epic Games Launcher fixes: pump messages during IE page navigation, and start the launcher on the default window station.
+
+CrossOver CW HACK 24557, 24590, 24920, 24938, extracted from the CrossOver 26.3.0 source release (Wine 11.0 base,
+LGPL-2.1-or-later): only the changes marked with these hack numbers, re-diffed against
+upstream Wine 11.0.
+
+--- a/dlls/ieframe/navigate.c
++++ b/dlls/ieframe/navigate.c
+@@ -849,6 +849,32 @@
+     }
+ }
+ 
++/* CW Hack 24590, 24557 */
++static void hack_pump_messages(void)
++{
++    static int enabled = -1;
++    MSG msg;
++
++    if (enabled == -1)
++    {
++        const char *sgi = getenv("SteamGameId");
++
++        enabled = sgi && !strcmp(sgi, "2767030");
++        if (enabled)
++            ERR("HACK: injecting PeekMessage loop in async_doc_navigate.\n");
++    }
++
++    if (!enabled)
++        return;
++
++    while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
++    {
++        TRACE("dispatching.\n");
++        DispatchMessageW(&msg);
++    }
++    TRACE("no more messages.\n");
++}
++
+ static HRESULT async_doc_navigate(DocHost *This, LPCWSTR url, LPCWSTR headers, PBYTE post_data, ULONG post_data_size,
+         BOOL async_notif)
+ {
+@@ -897,6 +923,7 @@
+ 
+     task->async_notif = async_notif;
+     abort_dochost_tasks(This, doc_navigate_proc);
++    hack_pump_messages();  /* CW Hack 24590, 24557 */
+     push_dochost_task(This, &task->header, doc_navigate_proc, doc_navigate_task_destr, FALSE);
+     return S_OK;
+ }
+--- a/dlls/kernelbase/process.c
++++ b/dlls/kernelbase/process.c
+@@ -519,6 +519,10 @@
+     ULONG nt_flags = 0;
+     USHORT machine = 0;
+     NTSTATUS status;
++    /* CW Hack 24938 */
++    BOOL epic_launcher_hack = FALSE;
++    WCHAR winsta0_defaultW[] = L"winsta0\\Default";
++    WCHAR *orig_lpDesktop = NULL;
+ 
+     /* Process the AppName and/or CmdLine to get module name and path */
+ 
+@@ -539,6 +543,28 @@
+     {
+         if (!(tidy_cmdline = get_file_name( cmd_line, name, ARRAY_SIZE(name) ))) return FALSE;
+         app_name = name;
++    }
++
++    /* CW Hack 24938 */
++    if (cmd_line && wcsstr(cmd_line, L"EpicGamesLauncher.exe"))
++    {
++        FIXME("HACK: moving EpicGamesLauncher.exe to the default winstation\n");
++        epic_launcher_hack = TRUE;
++        orig_lpDesktop = startup_info->lpDesktop;
++        startup_info->lpDesktop = winsta0_defaultW;
++    }
++
++    /* CW Hack 24920, 24557 */
++    {
++        char sgi[64];
++
++        if (cmd_line && !wcsncmp( cmd_line, L"powershell", 10 )
++            && GetEnvironmentVariableA( "SteamGameId", sgi, sizeof(sgi) ) < sizeof(sgi) && !strcmp( sgi, "2767030" ))
++        {
++            FIXME("HACK: not starting powershell.exe.\n");
++            SetLastError( ERROR_FILE_NOT_FOUND );
++            return FALSE;
++        }
+     }
+ 
+     /* Warn if unsupported features are used */
+@@ -683,6 +709,9 @@
+     }
+ 
+  done:
++    /* CW Hack 24938 */
++    if (epic_launcher_hack) startup_info->lpDesktop = orig_lpDesktop;
++
+     RtlDestroyProcessParameters( params );
+     if (tidy_cmdline != cmd_line) HeapFree( GetProcessHeap(), 0, tidy_cmdline );
+     return set_ntstatus( status );
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -5654,6 +5654,34 @@
+            ex_style, debugstr_us(class_name), debugstr_us(version), debugstr_us(window_name), style, x, y, cx, cy,
+            parent, menu, class_instance, params, flags, instance, debugstr_w(class), ansi );
+ 
++    /* CW Hack 24557 */
++    if (parent && parent != HWND_MESSAGE)
++    {
++        static const WCHAR unrealwindowW[] = {'U','n','r','e','a','l','W','i','n','d','o','w',0};
++        static const WCHAR marvel_rivalsW[] = {'M','a','r','v','e','l',' ','R','i','v','a','l','s',0};
++        static const WCHAR ntunisdkcompactwindowclassW[] = {'N','t','U','n','i','S','D','K','C','o','m','p','a','c','t','W','i','n','d','o','w','C','l','a','s','s',0};
++        if (class_name && class_name->Buffer && class_name->Length &&
++            !wcsncmp( class_name->Buffer, ntunisdkcompactwindowclassW, class_name->Length / sizeof(WCHAR) ))
++        {
++            WCHAR parent_class[ARRAY_SIZE(unrealwindowW)] = { 0 };
++            UNICODE_STRING class_str = { .MaximumLength = sizeof(unrealwindowW), .Buffer = parent_class };
++            if (NtUserGetClassName( parent, FALSE, &class_str ) &&
++                !wcscmp( parent_class, unrealwindowW ))
++            {
++                /* The actual title has spaces at the end, so make sure to do a
++                   wcsncmp here. */
++                WCHAR parent_title[ARRAY_SIZE(marvel_rivalsW)] = { 0 };
++                if (NtUserInternalGetWindowText( parent, parent_title, ARRAY_SIZE(marvel_rivalsW) ) &&
++                    !wcsncmp( parent_title, marvel_rivalsW, ARRAY_SIZE(marvel_rivalsW) - 1 ))
++                {
++                    FIXME("HACK: promoting Marvel Rivals login to an owned window\n");
++                    style &= ~WS_CHILD;
++                    style |= WS_POPUP;
++                }
++            }
++        }
++    }
++
+     cs.lpCreateParams = params;
+     cs.hInstance  = instance ? instance : class_instance;
+     cs.hMenu      = menu;
