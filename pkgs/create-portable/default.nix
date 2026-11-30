@@ -2,8 +2,8 @@
 #
 # SPDX-License-Identifier: GPL-3.0-only
 
-# `create-portable -i STORE_PATH -o FILE.zip`: zips a wine-darwin build with its
-# dylibs bundled, so it runs outside Nix (see create-portable.sh).
+# `create-portable -i STORE_PATH -o FILE.zip`: zips a Wine build, x86_64 or
+# ARM64, with its dylibs bundled, so it runs outside Nix (see create-portable.sh).
 {
   lib,
   writeShellApplication,
@@ -11,25 +11,29 @@
   findutils,
   zip,
   darwin,
+  pkgs-aarch64,
   pkgs-x86_64,
   nix-dylibbundler,
-  # The x86_64 libraries Wine links against (wine-darwin's passthru.targetDeps)
-  wineDeps,
+  # The libraries each line of Wine links against (its passthru.targetDeps)
+  x86_64WineDeps,
+  aarch64WineDeps,
 }:
 
 let
   # Loaded at runtime by GStreamer and GnuTLS rather than linked by Wine
-  pluginDeps = with pkgs-x86_64; [
-    gst_all_1.gst-plugins-good
-    gst_all_1.gst-plugins-bad
-    gst_all_1.gst-plugins-ugly
-    gst_all_1.gst-libav
-    gmp
-    p11-kit
-    bzip2
-    libidn2
-    libtasn1
-  ];
+  pluginDeps =
+    pkgs: with pkgs; [
+      gst_all_1.gst-plugins-good
+      gst_all_1.gst-plugins-bad
+      gst_all_1.gst-plugins-ugly
+      gst_all_1.gst-libav
+      gmp
+      p11-kit
+      bzip2
+      libidn2
+      libtasn1
+    ];
+  libs = deps: lib.escapeShellArgs (map lib.getLib deps);
 in
 writeShellApplication {
   name = "create-portable";
@@ -39,17 +43,20 @@ writeShellApplication {
     findutils
     zip
     nix-dylibbundler
+    # codesign, to re-sign the ARM64 libraries the bundler relinks
+    darwin.sigtool
   ];
 
-  # Bundler and install_name_tool run natively; only the bundled libs are x86_64
+  # Bundler and install_name_tool run natively; the bundled libs match the build's arch
   text = ''
-    bundlerPkgs=(${lib.escapeShellArgs (map lib.getLib (wineDeps ++ pluginDeps))})
+    x86_64Pkgs=(${libs (x86_64WineDeps ++ pluginDeps pkgs-x86_64)})
+    aarch64Pkgs=(${libs (aarch64WineDeps ++ pluginDeps pkgs-aarch64)})
     installNameTool=${darwin.cctools}/bin/install_name_tool
   ''
   + builtins.readFile ./create-portable.sh;
 
   meta = {
-    description = "Zip a wine-darwin build with its dylibs bundled, so it runs outside Nix";
+    description = "Zip a Wine build with its dylibs bundled, so it runs outside Nix";
     platforms = [ "aarch64-darwin" ];
   };
 }

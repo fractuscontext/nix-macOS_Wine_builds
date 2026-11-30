@@ -3,85 +3,121 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 # NUR-style entry point: every package in pkgs/, called with one nixpkgs (the
-# aarch64-darwin build host). wine-darwin also takes an x86_64-darwin package set
-# for the Intel libraries and SDK. create-portable needs the nix-dylibbundler package,
-# so it only appears when that is passed in (the flake does).
+# aarch64-darwin build host). The flake passes everything below; create-portable only
+# appears when nix-dylibbundler is passed.
 #
-# Wine releases come from two places: the newest one is nvfetcher's wine-darwin pin
-# (_sources/generated.nix), and every earlier one is an entry of
-# pkgs/wine-darwin/releases.json. Each release is exported as wine_11_<minor>-darwin,
-# plus wine_11_<minor>-darwin-dxmt when a DXMT patcher accepts it (see
-# pkgs/wine-darwin-dxmt/default.nix); the newest is also plain wine-darwin.
+# Packages:
+#   wine_<major>_<minor>          every Wine release, with DXMT where it applies
+#   wine_<major>_<minor>-patched  the same plus every optional patch that applies
+#   wine-unstable[-patched]       the newest release
+#   fex_2611, create-portable-fex FEX, and a zip of it for ARM64 Wine outside Nix
+#   winetest-wrapper, create-portable
+# These are what the release zips wine-<version>.zip and wine-<version>-patched.zip
+# contain. Other optional patches (pkgs/wine-patches) are added with withPatches.
 {
   pkgs ? import <nixpkgs> { },
-  # Required: nixpkgs dropped x86_64-darwin after 26.05 (pkgsx86_64Darwin is gone from
-  # unstable), so pass a release that still has it, as the flake does with
-  # `nixpkgs-26.05-darwin.legacyPackages.x86_64-darwin`
+  # Required by the x86_64 recipe: nixpkgs dropped x86_64-darwin after 26.05, so pass a
+  # release that still has it, as the flake does with nixpkgs-26.05-darwin
   pkgs-x86_64 ? throw "default.nix: pass pkgs-x86_64, an x86_64-darwin package set from nixpkgs 26.05 or earlier (e.g. nixpkgs-26.05-darwin)",
   nix-dylibbundler ? null,
-  # The stdenv wine-darwin takes its compiler from; pass a ccacheStdenv to build it
-  # (and every variant on top of it) through ccache
+  # The stdenv Wine takes its compiler from; pass a ccacheStdenv to build through ccache
   stdenv ? pkgs.stdenv,
 }:
 
 let
   inherit (pkgs) lib;
+  inherit (import ./nix/version-ranges.nix { inherit lib; }) accepts range;
 
-  upstream = (pkgs.callPackage ./_sources/generated.nix { }).wine-darwin;
-
+  # Releases, oldest first: every entry of pkgs/wine-releases.json, then the newest one
+  # from nvfetcher's pin (_sources/generated.nix)
+  upstream = (pkgs.callPackage ./_sources/generated.nix { }).wine;
   releases =
-    map (release: {
-      inherit (release) version;
-      src = pkgs.fetchurl { inherit (release) url hash; };
-    }) (lib.importJSON ./pkgs/wine-darwin/releases.json)
+    map (r: {
+      inherit (r) version;
+      src = pkgs.fetchurl { inherit (r) url hash; };
+    }) (lib.importJSON ./pkgs/wine-releases.json)
     ++ [ { inherit (upstream) version src; } ];
 
+  # Recipes: one folder per change in how Wine is built, named after its first release
+  recipes = [
+    {
+      # x86_64 under Rosetta
+      package = ./pkgs/wine_11_0;
+      ranges = [ (range "11.0" "11.23") ];
+    }
+    {
+      # Native ARM64, which 11.23 added
+      package = ./pkgs/wine_11_23;
+      ranges = [ (range "11.23" null) ];
+    }
+  ];
+
+  # FEX's x86 emulator DLL for the ARM64 recipe, cross-compiled with nixpkgs' aarch64
+  # mingw toolchain
+  fex = pkgs.pkgsCross.mingw-ucrt-aarch64.callPackage ./pkgs/fex_2611 { };
+
+  # Builds a release with the recipe that accepts it. Each recipe only gets the
+  # arguments it asks for, so the ARM64 one never forces the x86_64-darwin package set
   mkWine =
     release:
-    pkgs.callPackage ./pkgs/wine-darwin {
-      pkgs-aarch64 = pkgs;
-      inherit pkgs-x86_64 stdenv;
-      inherit (release) version src;
-    };
-
-  # null when no DXMT patcher accepts this Wine release (see pkgs/wine-darwin-dxmt)
-  mkDxmt = wine-darwin: pkgs.callPackage ./pkgs/wine-darwin-dxmt { inherit wine-darwin; };
-
-  # wine_11_22-darwin, wine_11_22-darwin-dxmt, ...
-  versioned = lib.listToAttrs (
-    lib.concatMap (
-      release:
-      let
-        name = "wine_${lib.replaceStrings [ "." ] [ "_" ] release.version}-darwin";
-        wine = mkWine release;
-        dxmt = mkDxmt wine;
-      in
-      [ (lib.nameValuePair name wine) ]
-      ++ lib.optional (dxmt != null) (lib.nameValuePair "${name}-dxmt" dxmt)
-    ) releases
-  );
-
-  # The newest release always gets wine-darwin-dxmt; when no patcher accepts it yet,
-  # using it fails with a message saying so
-  wine-darwin = mkWine (lib.last releases);
-  wine-darwin-dxmt =
     let
-      dxmt = mkDxmt wine-darwin;
+      recipe =
+        (lib.findFirst (accepts release.version)
+          (throw "default.nix: no recipe accepts Wine ${release.version}; widen a recipe's range or add a pkgs/wine_11_<minor> recipe")
+          recipes
+        ).package;
     in
-    if dxmt != null then
-      dxmt
-    else
-      throw "wine-darwin-dxmt: no DXMT patcher accepts Wine ${wine-darwin.version}; check the patches against it and widen a patcher's minWine/maxWine range (or add a patcher) in pkgs/wine-darwin-dxmt/default.nix";
+    pkgs.callPackage recipe (
+      lib.intersectAttrs (lib.functionArgs (import recipe)) {
+        pkgs-aarch64 = pkgs;
+        inherit pkgs-x86_64 stdenv fex;
+        inherit (release) version src;
+      }
+    );
+
+  wines = map mkWine releases;
+
+  # wine_<major>_<minor> carries DXMT where it applies (11.19 to 11.22), and -patched
+  # tries every optional patch in range, DXMT first as the patches were checked, and
+  # skips the ones that don't apply (tryPatches), so a new release needs no range edits
+  isDxmt = p: p.name == "dxmt";
+  plain = w: (w.withPatches (ps: lib.filter isDxmt ps.all)).overrideAttrs { pname = "wine"; };
+  patched =
+    w:
+    (w.tryPatches (ps: lib.filter isDxmt ps.all ++ lib.filter (p: !isDxmt p) ps.all)).overrideAttrs {
+      pname = "wine-patched";
+    };
+  attrName = w: "wine_${lib.replaceStrings [ "." ] [ "_" ] w.version}";
+
+  # create-portable bundles the libraries of each architecture: the newest x86_64
+  # release (the last one DXMT accepts) and the newest release (ARM64)
+  x86_64Wine =
+    lib.findFirst (w: lib.elem "dxmt" w.availablePatches)
+      (throw "default.nix: no Wine release accepts the dxmt patch; check pkgs/wine-patches/dxmt/meta.nix")
+      (lib.reverseList wines);
+  newest = lib.last wines;
 in
-versioned
+
+lib.listToAttrs (
+  lib.concatMap (w: [
+    (lib.nameValuePair (attrName w) (plain w))
+    (lib.nameValuePair "${attrName w}-patched" (patched w))
+  ]) wines
+)
 // {
-  inherit wine-darwin wine-darwin-dxmt;
+  wine-unstable = plain newest;
+  wine-unstable-patched = patched newest;
+
+  fex_2611 = fex;
+  create-portable-fex = pkgs.callPackage ./pkgs/create-portable-fex { inherit fex; };
   winetest-wrapper = pkgs.callPackage ./pkgs/winetest-wrapper { };
 }
 // lib.optionalAttrs (nix-dylibbundler != null) {
-  # Every release links the same libraries, so one script serves them all
+  # Every release of an architecture links the same libraries, so one script serves them all
   create-portable = pkgs.callPackage ./pkgs/create-portable {
     inherit pkgs-x86_64 nix-dylibbundler;
-    wineDeps = wine-darwin.targetDeps;
+    pkgs-aarch64 = pkgs;
+    x86_64WineDeps = x86_64Wine.targetDeps;
+    aarch64WineDeps = newest.targetDeps;
   };
 }
