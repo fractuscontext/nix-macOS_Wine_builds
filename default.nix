@@ -119,5 +119,7 @@ lib.listToAttrs (
     pkgs-aarch64 = pkgs;
     x86_64WineDeps = x86_64Wine.targetDeps;
     aarch64WineDeps = newest.targetDeps;
+    x86_64VulkanDriver = x86_64Wine.vulkanDriver;
+    aarch64VulkanDriver = newest.vulkanDriver;
   };
 }

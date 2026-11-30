@@ -35,6 +35,16 @@
 let
   clang = stdenv.cc.cc;
 
+  # Vulkan through KosmicKrisp, Mesa's Vulkan driver on Metal, rather than MoltenVK,
+  # which Khronos is deprecating: nixpkgs' loader with its driver search path set to
+  # Mesa's share/, as nixpkgs PR 594450 does for vulkan-loader itself. KosmicKrisp has
+  # VK_EXT_metal_surface, which winemac draws Vulkan windows with
+  vulkan-loader = pkgs-aarch64.vulkan-loader.overrideAttrs (old: {
+    cmakeFlags = lib.filter (flag: !lib.hasPrefix "-DSYSCONFDIR=" flag) old.cmakeFlags ++ [
+      "-DSYSCONFDIR=${pkgs-aarch64.mesa}/share"
+    ];
+  });
+
   # PE objects: clang stamps the build time into each COFF header unless told not
   # to, which made the objects winebuild copies into the .a import libs differ per build
   peFlags = "-O2 -mno-incremental-linker-compatible";
@@ -59,7 +69,6 @@ let
     pcre2
     libffi
     vulkan-loader
-    moltenvk
     # nixpkgs' SDK leaves resolv.h and libresolv out; without them dnsapi reports
     # "No libresolv support" and DnsQuery fails. No pkg-config file, so CFLAGS and
     # LDFLAGS below point at it directly
@@ -134,8 +143,7 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
       # can add rpaths or write longer install names without "larger updated load
       # commands do not fit"; the unwrapped clang never gets cc-wrapper's padding
       "-Wl,-headerpad_max_install_names"
-      "-L${pkgs-aarch64.moltenvk}/lib"
-      "-L${pkgs-aarch64.vulkan-loader}/lib"
+      "-L${vulkan-loader}/lib"
       "-L${lib.getLib libresolv}/lib"
       "-F${sdkRoot}/System/Library/Frameworks"
     ];
@@ -198,7 +206,8 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
   # Wine dlopens some libraries by bare name (configure's SONAME_* defines, e.g.
   # libfreetype.6.dylib, libgnutls.30.dylib), which dyld resolves only through the
   # caller's @loader_path/ rpath, i.e. inside aarch64-unix. Link each one there, or
-  # fonts, TLS and SDL silently go missing. Vulkan is served straight from MoltenVK.
+  # fonts, TLS and SDL silently go missing. libvulkan.1.dylib is the loader above,
+  # which finds KosmicKrisp through Mesa's ICD file.
   postInstall = ''
     unixLib="$out/lib/wine/aarch64-unix"
     for soname in $(sed -n 's/^#define SONAME_[A-Z0-9_]* "\(.*\)"$/\1/p' include/config.h); do
@@ -209,7 +218,6 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
         fi
       done
     done
-    ln -sf ${pkgs-aarch64.moltenvk}/lib/libMoltenVK.dylib "$unixLib/libvulkan.1.dylib"
   ''
   + lib.optionalString (fex != null) ''
     # Next to Wine's own DLLs, where Wine finds them by name (FEX installs there too)
@@ -223,6 +231,8 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
   passthru = {
     # The aarch64 libraries Wine links against, for packages that bundle them
     inherit targetDeps;
+    # The Vulkan driver, which create-portable bundles: KosmicKrisp, behind the loader
+    vulkanDriver = "${pkgs-aarch64.mesa}/lib/libvulkan_kosmickrisp.dylib";
   }
   # withPatches, extraPatches and .configure
   // import ../../nix/wine-passthru.nix {

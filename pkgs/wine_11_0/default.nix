@@ -172,7 +172,7 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
         fi
       done
     done
-    ln -sf ${pkgs-x86_64.moltenvk}/lib/libMoltenVK.dylib "$unixLib/libvulkan.1.dylib"
+    ln -sf ${finalAttrs.passthru.vulkanDriver} "$unixLib/libvulkan.1.dylib"
   '';
 
   # The output mixes x86_64 Mach-O with PE DLLs, which the host strip would mangle
@@ -181,6 +181,9 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
   passthru = {
     # The x86_64 libraries Wine links against, for packages that bundle them
     inherit targetDeps;
+    # The Vulkan driver, which create-portable bundles: MoltenVK, serving as
+    # libvulkan.1.dylib itself
+    vulkanDriver = "${pkgs-x86_64.moltenvk}/lib/libMoltenVK.dylib";
   }
   # withPatches, extraPatches and .configure
   // import ../../nix/wine-passthru.nix {

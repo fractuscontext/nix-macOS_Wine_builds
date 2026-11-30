@@ -9,8 +9,8 @@
 # signature, so the libraries the bundler relinks are re-signed ad-hoc. The zip is reproducible: fixed mtimes, sorted
 # entries, and no uid/gid extra fields.
 #
-# x86_64Pkgs, aarch64Pkgs and installNameTool are set by the Nix wrapper
-# (pkgs/create-portable).
+# x86_64Pkgs, aarch64Pkgs, x86_64VulkanDriver, aarch64VulkanDriver and installNameTool
+# are set by the Nix wrapper (pkgs/create-portable).
 
 usage() {
   echo "Usage: create-portable -i STORE_PATH -o FILE.zip"
@@ -38,9 +38,11 @@ input=$(realpath "$input")
 if [ -d "$input/lib/wine/x86_64-unix" ]; then
   arch=x86_64
   bundlerPkgs=("${x86_64Pkgs[@]}")
+  vulkanDriver=$x86_64VulkanDriver
 elif [ -d "$input/lib/wine/aarch64-unix" ]; then
   arch=aarch64
   bundlerPkgs=("${aarch64Pkgs[@]}")
+  vulkanDriver=$aarch64VulkanDriver
 else
   echo "create-portable: $input is not a Wine build (no lib/wine/x86_64-unix or aarch64-unix)" >&2
   exit 1
@@ -70,14 +72,50 @@ unixLib="$stage/lib/wine/$arch-unix"
 # The Wine recipes link the libraries Wine dlopens by name into <arch>-unix, pointing
 # into the store; drop those links so the bundler puts real copies in their place
 find "$unixLib" -maxdepth 1 -type l -lname '/nix/store/*' -delete
+
+# Wine dlopens libvulkan.1.dylib, and how that reaches the GPU depends on the driver
+vulkanDriverName=$(basename "$vulkanDriver")
+case "$vulkanDriverName" in
+  libMoltenVK.dylib | libvulkan_kosmickrisp.dylib) ;;
+  *)
+    echo "create-portable: unknown Vulkan driver $vulkanDriver" >&2
+    exit 1
+    ;;
+esac
+
+if [ "$vulkanDriverName" = libvulkan_kosmickrisp.dylib ]; then
+  # KosmicKrisp only exports the driver interface, so the bundled loader
+  # (libvulkan.1.dylib) has to find it. The loader's built-in search path is Mesa in
+  # the store, but it also searches the main app bundle's Contents/Resources, and
+  # wine.app is that bundle, so its ICD file goes there, naming the driver relative
+  # to itself. The driver goes into the outpath before bundling, so the bundler
+  # relinks it and copies its dependencies (libxcb and friends) along with Wine's
+  install -m755 "$vulkanDriver" "$unixLib/"
+  "$installNameTool" -id @loader_path/libvulkan_kosmickrisp.dylib "$unixLib/libvulkan_kosmickrisp.dylib"
+  icdDir="$unixLib/wine.app/Contents/Resources/vulkan/icd.d"
+  mkdir -p "$icdDir"
+  cat > "$icdDir/kosmickrisp_icd.json" <<'EOF'
+{
+    "file_format_version": "1.0.1",
+    "ICD": {
+        "library_path": "../../../../../libvulkan_kosmickrisp.dylib",
+        "api_version": "1.4.0"
+    }
+}
+EOF
+fi
+
 pkgArgs=()
 for pkg in "${bundlerPkgs[@]}"; do
   pkgArgs+=(--pkgs "$pkg")
 done
 nix-dylibbundler --outpath "$unixLib" --install-name-tool "$installNameTool" "${pkgArgs[@]}"
 
-# Wine's libvulkan.1.dylib points at MoltenVK in the store; repoint it at the bundled copy
-ln -sfn libMoltenVK.dylib "$unixLib/libvulkan.1.dylib"
+if [ "$vulkanDriverName" = libMoltenVK.dylib ]; then
+  # MoltenVK serves as libvulkan.1.dylib itself, with no loader in between. The
+  # bundler links that name to the bundled loader, so repoint it at MoltenVK
+  ln -sfn libMoltenVK.dylib "$unixLib/libvulkan.1.dylib"
+fi
 
 # install_name_tool leaves ARM64 code with a broken signature, which macOS refuses to
 # load. wine.app links only libSystem, so the bundler never touches it and it keeps the

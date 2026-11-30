@@ -17,6 +17,9 @@
   # The libraries each line of Wine links against (its passthru.targetDeps)
   x86_64WineDeps,
   aarch64WineDeps,
+  # The Vulkan driver each line uses (its passthru.vulkanDriver): MoltenVK or KosmicKrisp
+  x86_64VulkanDriver,
+  aarch64VulkanDriver,
 }:
 
 let
@@ -51,6 +54,8 @@ writeShellApplication {
   text = ''
     x86_64Pkgs=(${libs (x86_64WineDeps ++ pluginDeps pkgs-x86_64)})
     aarch64Pkgs=(${libs (aarch64WineDeps ++ pluginDeps pkgs-aarch64)})
+    x86_64VulkanDriver=${x86_64VulkanDriver}
+    aarch64VulkanDriver=${aarch64VulkanDriver}
     installNameTool=${darwin.cctools}/bin/install_name_tool
   ''
   + builtins.readFile ./create-portable.sh;
