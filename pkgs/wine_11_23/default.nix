@@ -6,11 +6,11 @@
 # from the caller; default.nix passes the upstream pin or an entry of
 # pkgs/wine-releases.json). 11.23 added ARM64 macOS support, which needs macOS 27, so
 # the Unix side is aarch64 and links against the same nixpkgs it builds with. The PE
-# side is aarch64 plus i386, for 32-bit x86 programs, which run through the x86
-# emulator DLL passed as `fex` (pkgs/fex_2611's libwow64fex.dll): it is installed next
-# to Wine's own DLLs and set as the default HKLM\Software\Microsoft\Wow64\x86 emulator
-# in wine.inf, in place of Windows' xtajit.dll. x86_64 programs would need ARM64EC and
-# libarm64ecfex.dll, which aren't built yet.
+# side is ARM64X (arm64ec plus aarch64) and i386. x86 programs run through the
+# emulator DLLs passed as `fex` (pkgs/fex_2611): libarm64ecfex.dll runs x86_64
+# programs and libwow64fex.dll 32-bit ones. Both are installed next to Wine's own DLLs
+# and set in wine.inf as the HKLM\Software\Microsoft\Wow64\amd64 and x86 emulators,
+# in place of Windows' xtajit64.dll and xtajit.dll.
 # Plain install into $out: no dylib bundling or DXMT.
 #
 # Wine wraps the loader in wine.app and signs it with loader/wine_arm64_entitlements.plist
@@ -27,8 +27,8 @@
   pkgs-aarch64,
   version,
   src,
-  # Package providing lib/wine/aarch64-windows/libwow64fex.dll; null leaves Wine's
-  # default xtajit.dll, which Wine doesn't ship
+  # Package providing lib/wine/aarch64-windows/libarm64ecfex.dll and libwow64fex.dll;
+  # null leaves Wine's defaults, xtajit64.dll and xtajit.dll, which Wine doesn't ship
   fex ? null,
 }:
 
@@ -107,6 +107,15 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
     aarch64_CXX = "${clang}/bin/clang++";
     aarch64_CFLAGS = peFlags;
     aarch64_CXXFLAGS = peFlags;
+    arm64ec_CC = "${clang}/bin/clang";
+    arm64ec_CXX = "${clang}/bin/clang++";
+    arm64ec_CFLAGS = peFlags;
+    arm64ec_CXXFLAGS = peFlags;
+    # arm64ec also builds a few x86_64 PE parts (configure's extra_arch)
+    x86_64_CC = "${clang}/bin/clang";
+    x86_64_CXX = "${clang}/bin/clang++";
+    x86_64_CFLAGS = peFlags;
+    x86_64_CXXFLAGS = peFlags;
     i386_CC = "${clang}/bin/clang";
     i386_CXX = "${clang}/bin/clang++";
     i386_CFLAGS = "-march=nehalem ${peFlags}";
@@ -133,7 +142,7 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
   };
 
   configureFlags = [
-    "--enable-archs=aarch64,i386"
+    "--enable-archs=arm64ec,aarch64,i386"
     "--disable-winedbg"
     "--disable-tests"
     "--disable-winebth_sys"
@@ -173,11 +182,15 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
     "--without-x"
   ];
 
-  # Make FEX the default 32-bit x86 emulator of new prefixes
+  # Make FEX the default x86_64 and 32-bit x86 emulator of new prefixes
   postPatch = lib.optionalString (fex != null) ''
-    substituteInPlace loader/wine.inf.in --replace-fail \
-      'HKLM,Software\Microsoft\Wow64\x86,,2,"xtajit.dll"' \
-      'HKLM,Software\Microsoft\Wow64\x86,,2,"libwow64fex.dll"'
+    substituteInPlace loader/wine.inf.in \
+      --replace-fail \
+        'HKLM,Software\Microsoft\Wow64\amd64,,2,"xtajit64.dll"' \
+        'HKLM,Software\Microsoft\Wow64\amd64,,2,"libarm64ecfex.dll"' \
+      --replace-fail \
+        'HKLM,Software\Microsoft\Wow64\x86,,2,"xtajit.dll"' \
+        'HKLM,Software\Microsoft\Wow64\x86,,2,"libwow64fex.dll"'
   '';
 
   enableParallelBuilding = true;
@@ -199,8 +212,8 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
     ln -sf ${pkgs-aarch64.moltenvk}/lib/libMoltenVK.dylib "$unixLib/libvulkan.1.dylib"
   ''
   + lib.optionalString (fex != null) ''
-    # Next to Wine's own DLLs, where Wine finds it by name (FEX installs there too)
-    cp ${fex}/lib/wine/aarch64-windows/libwow64fex.dll $out/lib/wine/aarch64-windows/
+    # Next to Wine's own DLLs, where Wine finds them by name (FEX installs there too)
+    cp ${fex}/lib/wine/aarch64-windows/{libarm64ecfex,libwow64fex}.dll $out/lib/wine/aarch64-windows/
   '';
 
   # The output mixes Mach-O with PE DLLs, which the host strip would mangle, and

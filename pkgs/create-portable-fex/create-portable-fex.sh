@@ -3,18 +3,18 @@
 #
 # SPDX-License-Identifier: GPL-3.0-only
 
-# Turns a FEX WoW64 build (pkgs/fex_2611) into a portable zip for ARM64 Wine 11.23+
-# outside Nix. libwow64fex.dll imports only wow64.dll and ntdll.dll, so nothing needs
-# bundling: the zip holds the DLL, a .reg file that points
-# HKLM\Software\Microsoft\Wow64\x86 at it in place of xtajit.dll, FEX's licence and a
-# short README. The zip is reproducible in the same way as create-portable's: fixed
+# Turns a FEX build (pkgs/fex_2611) into a portable zip for ARM64 Wine 11.23+ outside
+# Nix. FEX's DLLs import only Wine's own DLLs, so nothing needs bundling: the zip holds
+# libarm64ecfex.dll (x86_64) and libwow64fex.dll (32-bit x86), a .reg file that points
+# HKLM\Software\Microsoft\Wow64\amd64 and x86 at them in place of xtajit64.dll and
+# xtajit.dll, FEX's licence and a short README. The zip is reproducible in the same way as create-portable's: fixed
 # mtimes, sorted entries, and no uid/gid extra fields.
 #
 # defaultInput and license are set by the Nix wrapper (pkgs/create-portable-fex).
 
 usage() {
   echo "Usage: create-portable-fex [-i STORE_PATH] -o FILE.zip"
-  echo "  -i  a FEX WoW64 build (default: the fex_2611 this script was built with)"
+  echo "  -i  a FEX build (default: the fex_2611 this script was built with)"
   echo "  -o  zip to write; its top directory is the store path's name without the hash"
 }
 
@@ -34,11 +34,13 @@ if [ -z "$output" ]; then
 fi
 
 input=$(realpath "${input:-$defaultInput}")
-dll="$input/lib/wine/aarch64-windows/libwow64fex.dll"
-if [ ! -f "$dll" ]; then
-  echo "create-portable-fex: $input is not a FEX WoW64 build (no lib/wine/aarch64-windows/libwow64fex.dll)" >&2
-  exit 1
-fi
+dlls=("$input"/lib/wine/aarch64-windows/{libarm64ecfex,libwow64fex}.dll)
+for dll in "${dlls[@]}"; do
+  if [ ! -f "$dll" ]; then
+    echo "create-portable-fex: $input is not a FEX build (no $dll)" >&2
+    exit 1
+  fi
+done
 mkdir -p "$(dirname "$output")"
 output="$(realpath "$(dirname "$output")")/$(basename "$output")"
 
@@ -51,7 +53,7 @@ trap 'chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"' EXIT
 stage="$work/$name"
 mkdir -p "$stage"
 
-cp "$dll" "$stage/"
+cp "${dlls[@]}" "$stage/"
 cp "$license" "$stage/LICENSE"
 chmod -R u+w "$stage"
 
@@ -59,7 +61,10 @@ chmod -R u+w "$stage"
 printf '%s\r\n' \
   'REGEDIT4' \
   '' \
-  '; Run 32-bit x86 programs with FEX instead of xtajit.dll' \
+  '; Run x86_64 and 32-bit x86 programs with FEX instead of xtajit64.dll and xtajit.dll' \
+  '[HKEY_LOCAL_MACHINE\Software\Microsoft\Wow64\amd64]' \
+  '@="libarm64ecfex.dll"' \
+  '' \
   '[HKEY_LOCAL_MACHINE\Software\Microsoft\Wow64\x86]' \
   '@="libwow64fex.dll"' \
   > "$stage/fex.reg"
@@ -67,14 +72,16 @@ printf '%s\r\n' \
 cat > "$stage/README.txt" <<'README'
 FEX for ARM64 Wine 11.23 or later on macOS
 
-libwow64fex.dll is FEX's x86 emulator for WoW64, which lets a native ARM64 Wine
-run 32-bit x86 programs. To use it in a Wine prefix:
+FEX's x86 emulators for a native ARM64 Wine: libarm64ecfex.dll runs x86_64
+programs (ARM64EC; Wine must be built with arm64ec in --enable-archs) and
+libwow64fex.dll runs 32-bit x86 programs (WoW64). To use them in a Wine prefix:
 
-  cp libwow64fex.dll "$WINEPREFIX/drive_c/windows/system32/"
+  cp libarm64ecfex.dll libwow64fex.dll "$WINEPREFIX/drive_c/windows/system32/"
   wine regedit fex.reg
 
-To go back to Wine's own emulator, delete the DLL and set the default value of
-HKEY_LOCAL_MACHINE\Software\Microsoft\Wow64\x86 back to "xtajit.dll".
+To go back, delete the DLLs and set the default values of
+HKEY_LOCAL_MACHINE\Software\Microsoft\Wow64\amd64 and \x86 back to
+"xtajit64.dll" and "xtajit.dll".
 
 wine-darwin-nix's ARM64 builds already include FEX, so they don't need this zip.
 FEX is MIT licensed (see LICENSE); https://fex-emu.com/

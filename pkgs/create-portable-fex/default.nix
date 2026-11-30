@@ -2,9 +2,9 @@
 #
 # SPDX-License-Identifier: GPL-3.0-only
 
-# `create-portable-fex -o FILE.zip`: zips FEX's libwow64fex.dll with a .reg file that
-# makes it a Wine prefix's 32-bit x86 emulator, so any ARM64 Wine 11.23+ can use it
-# without Nix (see create-portable-fex.sh).
+# `create-portable-fex -o FILE.zip`: zips FEX's libarm64ecfex.dll and libwow64fex.dll
+# with a .reg file that makes them a Wine prefix's x86_64 and 32-bit x86 emulators, so
+# any ARM64 Wine 11.23+ can use them without Nix (see create-portable-fex.sh).
 {
   lib,
   writeShellApplication,
@@ -31,7 +31,7 @@ writeShellApplication {
   + builtins.readFile ./create-portable-fex.sh;
 
   meta = {
-    description = "Zip FEX's WoW64 DLL with a .reg file, so ARM64 Wine outside Nix can run 32-bit x86 programs";
+    description = "Zip FEX's DLLs with a .reg file, so ARM64 Wine outside Nix can run x86 programs";
     platforms = [ "aarch64-darwin" ];
   };
 }

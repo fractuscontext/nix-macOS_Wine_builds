@@ -52,9 +52,9 @@ let
     }
   ];
 
-  # FEX's x86 emulator DLL for the ARM64 recipe, cross-compiled with nixpkgs' aarch64
-  # mingw toolchain
-  fex = pkgs.pkgsCross.mingw-ucrt-aarch64.callPackage ./pkgs/fex_2611 { };
+  # FEX's x86 emulator DLLs for the ARM64 recipe: libarm64ecfex.dll (x86_64) and
+  # libwow64fex.dll (32-bit x86)
+  fex = pkgs.callPackage ./pkgs/fex_2611 { };
 
   # Builds a release with the recipe that accepts it. Each recipe only gets the
   # arguments it asks for, so the ARM64 one never forces the x86_64-darwin package set
