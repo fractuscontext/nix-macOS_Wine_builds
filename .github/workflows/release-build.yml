@@ -159,7 +159,7 @@ jobs:
               report="$PWD/output/$prefix-winetest$arch.report"
               # WineTest exits non-zero when any test fails; only a missing report means Wine broke
               # shellcheck disable=SC2086 # WINETESTS is a space-separated list
-              nix run .#winetest-wrapper -- -i "$wine" -a "$arch" -- -c -t ci -o "$report" $WINETESTS || true
+              nix run .#wine-checks-wrapper -- winetest "$wine" "$arch" -c -t ci -o "$report" $WINETESTS || true
               [ -f "$report" ] || { echo "::error::$variant winetest$arch produced no report"; exit 1; }
               grep "tests executed" "$report" || true
             done

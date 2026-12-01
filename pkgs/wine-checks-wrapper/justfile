@@ -1,0 +1,100 @@
+# SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+# Test jobs for Wine builds, one per recipe, run through the wine-checks-wrapper package, e.g.
+#   nix run .#wine-checks-wrapper -- coreinfo wine_11_22
+#   nix run .#wine-checks-wrapper -- coreinfo wine-unstable
+#   nix run .#wine-checks-wrapper -- compare wine_11_22 wine-unstable
+# BUILD is a Wine store path or a package of the flake in the current directory. Each
+# job runs in a throwaway prefix, prints its output and keeps a copy in
+# results/<build>/ of the cache directory, which also holds the downloads.
+
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set positional-arguments
+
+cache := env("WINE_CHECKS_WRAPPER_CACHE", env("HOME") / ".cache/wine-checks-wrapper")
+
+# List the jobs
+default:
+    @just --justfile '{{ justfile() }}' --list
+
+# The CPU name and features x86-64 programs see (Sysinternals Coreinfo)
+coreinfo build: _tools (_run build "coreinfo" (cache / "tools/Coreinfo64.exe") "-accepteula" "-f")
+
+# 7-Zip's benchmark on THREADS threads
+sevenzip build threads="1": _tools (_run (build) ("7zip-" + threads) (cache / "tools/x64/7za.exe") "b" ("-mmt=" + threads))
+
+# 7-Zip's benchmark of every codec, hash and cipher; a method without numbers is a hardware path (AES-NI, SHA, AVX2...) the CPU lacks
+sevenzip-methods build: _tools (_run build "7zip-methods" (cache / "tools/x64/7za.exe") "b" "-mm=*" "-mmt=1")
+
+# y-cruncher's Pi benchmark; BINARY is y-cruncher.exe, which picks a build by CPU features, or one of its builds, e.g. "Binaries/08-NHM ~ Ushio.exe" (SSE4.1)
+ycruncher build binary="y-cruncher.exe": _tools (_run (build) ("ycruncher-" + file_stem(binary)) (cache / "tools/y-cruncher v0.8.7.9547b" / binary) "skip-warnings" "pause:-2" "colors:0" "bench" "100m")
+
+# Today's WineTest (ARCH 32 or 64) with ARGS passed through, e.g. `winetest wine-unstable 64 -c -o /abs/path/report.txt d3d11`
+winetest build arch="64" *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    exe=winetest{{ if arch == "64" { "64" } else { "" } }}.exe
+    dir="{{ cache }}/winetest/$(date +%Y%m%d)"
+    if [ ! -f "$dir/$exe" ]; then
+      mkdir -p "$dir"
+      curl -fsSL --retry 3 -o "$dir/$exe.part" "https://gitlab.winehq.org/wine/wine/-/jobs/artifacts/master/raw/$exe?job=build-daily-winetest"
+      mv "$dir/$exe.part" "$dir/$exe"
+    fi
+    shift 2
+    just --justfile '{{ justfile() }}' --working-directory "$PWD" _run '{{ build }}' "winetest{{ arch }}" "$dir/$exe" "$@"
+
+# Show which CPU features differ between two builds (runs coreinfo on both)
+compare a b: (coreinfo a) (coreinfo b)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    features() {
+      local wine
+      if [ -x "$1/bin/wine" ]; then wine=$(realpath "$1"); else wine=$(nix build --no-link --print-out-paths ".#$1"); fi
+      grep -E $'\t[*-]\t' "{{ cache }}/results/$(basename "$wine")/coreinfo.txt" | sort
+    }
+    diff <(features '{{ a }}') <(features '{{ b }}') || true
+
+# Delete the cache: downloads, WineTest copies, leftover prefixes and results
+clean:
+    rm -rf '{{ cache }}'
+
+# Run EXE under BUILD in a throwaway prefix; the output is also saved as results/<build>/NAME.txt
+[private]
+_run build name exe *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    shift 3
+    if [ -x '{{ build }}/bin/wine' ]; then wine=$(realpath '{{ build }}'); else wine=$(nix build --no-link --print-out-paths '.#{{ build }}'); fi
+    out="{{ cache }}/results/$(basename "$wine")"
+    mkdir -p "$out" '{{ cache }}/tmp'
+    # Without Wine Mono and Gecko, setting up the prefix never waits on their installers
+    export WINEPREFIX WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+    WINEPREFIX=$(mktemp -d '{{ cache }}/tmp/prefix.XXXXXX')
+    trap '"$wine/bin/wineserver" -k 2>/dev/null; rm -rf "$WINEPREFIX"' EXIT
+    "$wine/bin/wine" wineboot -i >/dev/null 2>&1
+    # Run inside the prefix, which goes away afterwards, since y-cruncher writes its digits there
+    cd "$WINEPREFIX"
+    "$wine/bin/wine" '{{ exe }}' "$@" 2>&1 | tr -d '\r\000' | tee "$out/{{ name }}.txt"
+
+# Download and unpack the tools once; they aren't free software, so they're fetched here
+# rather than built into the Nix store
+[private]
+_tools:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p '{{ cache }}/downloads'
+    cd '{{ cache }}'
+    if [ -f tools/.done ]; then exit 0; fi
+    # Sysinternals has no versioned URLs, so Coreinfo's hash breaks whenever it's updated
+    while read -r file url sha256; do
+      [ -f "downloads/$file" ] || curl -fsSL --retry 3 -o "downloads/$file" "$url"
+      echo "$sha256  downloads/$file" | shasum -a 256 -c --quiet
+      7zz x -y -otools "downloads/$file" >/dev/null
+    done <<'EOF'
+    Coreinfo.zip https://download.sysinternals.com/files/Coreinfo.zip da7d48956d66cfc2ac3766c30e7f46209cdc5824eb25b1bbd4cb10f124b2d7a4
+    7z2301-extra.7z https://www.7-zip.org/a/7z2301-extra.7z db3a1cbe57a26fac81b65c6a2d23feaecdeede3e4c1fe8fb93a7b91d72d1094c
+    y-cruncher-v0.8.7.9547b.zip https://cdn.numberworld.org/y-cruncher-downloads/y-cruncher%20v0.8.7.9547b.zip 3be696c1cc44907f2ea73aac35de4a5d45048255308f34ed4410a743163a4f87
+    EOF
+    touch tools/.done

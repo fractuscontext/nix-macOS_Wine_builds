@@ -11,7 +11,7 @@
 #   wine_<major>_<minor>-patched  the same plus every optional patch that applies
 #   wine-unstable[-patched]       the newest release
 #   fex_2611, create-portable-fex FEX, and a zip of it for ARM64 Wine outside Nix
-#   winetest-wrapper, create-portable
+#   wine-checks-wrapper, create-portable
 # These are what the release zips wine-<version>.zip and wine-<version>-patched.zip
 # contain. Other optional patches (pkgs/wine-patches) are added with withPatches.
 {
@@ -110,7 +110,7 @@ lib.listToAttrs (
 
   fex_2611 = fex;
   create-portable-fex = pkgs.callPackage ./pkgs/create-portable-fex { inherit fex; };
-  winetest-wrapper = pkgs.callPackage ./pkgs/winetest-wrapper { };
+  wine-checks-wrapper = pkgs.callPackage ./pkgs/wine-checks-wrapper { };
 }
 // lib.optionalAttrs (nix-dylibbundler != null) {
   # Every release of an architecture links the same libraries, so one script serves them all
