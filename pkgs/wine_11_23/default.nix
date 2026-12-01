@@ -80,6 +80,10 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "wine";
   inherit version src;
 
+  # Wine on macOS doesn't fill the ARM64 ID registers, which FEX reads its host features
+  # from; without them x86 programs lose SSE4.2 and AES, and FEX its fast atomics
+  patches = [ ./macos-id-regs.patch ];
+
   strictDeps = true;
 
   # Order matters: stdenv.cc comes first so its ld is the one clang finds
