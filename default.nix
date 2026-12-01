@@ -12,6 +12,7 @@
 #   wine-unstable[-patched]       the newest release
 #   fex_2611, create-portable-fex FEX, and a zip of it for ARM64 Wine outside Nix
 #   wine-checks-wrapper, create-portable
+#   amfi-allow                    run a restricted-entitlement binary with AMFI on (cdhash allowlist)
 # These are what the release zips wine-<version>.zip and wine-<version>-patched.zip
 # contain. Other optional patches (pkgs/wine-patches) are added with withPatches.
 {
@@ -111,6 +112,7 @@ lib.listToAttrs (
   fex_2611 = fex;
   create-portable-fex = pkgs.callPackage ./pkgs/create-portable-fex { inherit fex; };
   wine-checks-wrapper = pkgs.callPackage ./pkgs/wine-checks-wrapper { };
+  amfi-allow = pkgs.callPackage ./pkgs/amfi-allow { };
 }
 // lib.optionalAttrs (nix-dylibbundler != null) {
   # Every release of an architecture links the same libraries, so one script serves them all
