@@ -1,7 +1,7 @@
 <!--
 SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 
-SPDX-License-Identifier: GPL-3.0-only
+SPDX-License-Identifier: MIT
 -->
 
 <!-- markdownlint-disable MD013 MD033 MD041 MD059 -->
@@ -10,343 +10,186 @@ SPDX-License-Identifier: GPL-3.0-only
 
 [![Release build status](https://github.com/fractuscontext/wine-darwin-nix/actions/workflows/release-build.yml/badge.svg)](https://github.com/fractuscontext/wine-darwin-nix/actions/workflows/release-build.yml) [![Latest release](https://img.shields.io/github/v/release/fractuscontext/wine-darwin-nix?label=download)](https://github.com/fractuscontext/wine-darwin-nix/releases/latest)
 
-Wine 11 builds for macOS with CEF patches (so Steam works), [DXMT](https://github.com/3Shain/dxmt) v0.80, and MoltenVK.
+Wine 11 builds for macOS, as vanilla Wine and as `-patched` builds with CEF patches (so Steam works) and [DXMT](https://github.com/3Shain/dxmt).
 
-Everything in this repo is proudly built with [![Nix](https://img.shields.io/badge/Nix-5277C3?logo=nixos&logoColor=white)](https://nixos.org/) on GitHub Actions; so it's reproducible, has zero hidden dependency, and skips Xcode entirely (unlike most builds), and you can build it yourself.
+Everything in this repo is proudly built with [![Nix](https://img.shields.io/badge/Nix-5277C3?logo=nixos&logoColor=white)](https://nixos.org/) on GitHub Actions, so it's reproducible, skips Xcode entirely (unlike most builds), and you can build it yourself.
+
+This README has a few parts:
+
+- [Download and run Wine](#getting-started-for-normal-users), if you just want to use Windows apps
+- [Install Wine with Nix](#getting-started-for-nix-users), and pick your own patches
+- [Build it yourself](#build-it-yourself-for-forks): [Wine](#build-wine), [portable Wine](#make-it-portable) that runs without Nix, [FEX](#build-fex), and [DXMT with LLVM](#build-dxmt-and-llvm)
+- [Troubleshooting](#troubleshooting), if something doesn't work
 
 ## Getting Started (for normal users)
 
-### 1. Choose Your Build
+### 1. Choose & Download Your Build
 
 | | Wine 11.23+ | Wine 11.0 - 11.22 |
 | :--- | :--- | :--- |
-| **Requirements** | macOS 27+ (Apple Silicon) | macOS 15 ↔ 27 (Apple Silicon) |
-| **Emulation** | Native ARM64 + [FEX-Emu](https://fex-emu.com/) *(no Rosetta)* | `darwin-x86_64` via Rosetta 2 |
-| **DirectX 10 & 11** | `wined3d` over KosmicKrisp (max `9_3`; DXMT is `x86_64`-only) | Works ([DXMT](https://github.com/3Shain/dxmt) v0.80 over Metal) |
+| **Requirements** | macOS 27+ (Apple Silicon) | macOS 15 up to 27 |
+| **Emulation** | Native ARM64 + [FEX-Emu](https://fex-emu.com/) *(no Rosetta)* | `darwin-x86_64` / Rosetta 2 |
+| **DirectX 10 & 11** | Basic (OpenGL), or DXMT in `-patched` | Basic (OpenGL), or DXMT v0.80 in `-patched` (11.19+) |
 | **Vulkan** | KosmicKrisp | MoltenVK |
-| **Steam & CEF** | CPU only (SwiftShader) | Works (cross-process Metal GPU) |
+| **Steam & CEF** | Works in `-patched` (Metal GPU) | Works in `-patched` (Metal GPU, 11.19+) |
+| **Download Link** | [![Download latest](https://img.shields.io/github/v/release/fractuscontext/wine-darwin-nix?label=download&logo=github)](https://github.com/fractuscontext/wine-darwin-nix/releases/latest) | [![Download wine-11.22](https://img.shields.io/badge/download-wine--11.22-blue?logo=github)](https://github.com/fractuscontext/wine-darwin-nix/releases/tag/wine-11.22) |
+| **What to download** | `-patched.zip`: DXMT 0.81-rc.0, CEF, CrossOver and [community patches](pkgs/wine-patches/) **(Recommended)** <br> <br> `.zip`: upstream Wine with FEX | `-patched.zip`: DXMT 0.80 (11.19+), CEF, CrossOver and [community patches](pkgs/wine-patches/) **(Recommended)** <br> <br> `.zip`: upstream Wine |
 
-> **Shared across both builds:** GnuTLS (HTTPS) & GStreamer are included; OpenGL 4.2+ is not supported (macOS caps at 4.1).
+### 2. Setup
 
-### 2. Download
-
-Open the release page for your track and grab the `.zip` under **Assets**:
-
-| Track | Release | Recommended | Fallback |
-| :--- | :--- | :--- | :--- |
-| **Wine 11.23+** | [![Download latest](https://img.shields.io/github/v/release/fractuscontext/wine-darwin-nix?label=download&logo=github)](https://github.com/fractuscontext/wine-darwin-nix/releases/latest) | `wine-<version>-patched.zip` *(+ CrossOver patches)* | `wine-<version>.zip` *(vanilla)* |
-| **Wine 11.0 - 11.22** | [![Download wine-11.22](https://img.shields.io/badge/download-wine--11.22-blue?logo=github)](https://github.com/fractuscontext/wine-darwin-nix/releases/tag/wine-11.22) | `wine-11.22-patched.zip` *(+ [optional patches](#patches))* | `wine-11.22.zip` *(base + DXMT & Steam patches)* |
-
-*If an app misbehaves, try the fallback `.zip` and mention which archive you used in bug reports.*
-
-### 3. Setup
-
-Unzip your download, strip the macOS quarantine attribute, and test with `clock` or the [Steam installer](https://store.steampowered.com/about):
+Unzip your download, then:
 
 ```bash
-xattr -dr com.apple.quarantine wine-*/
-./wine-*/bin/wine clock
+xattr -dr com.apple.quarantine wine-*/    # Unquarantine binary
+./wine-*/bin/wine wineboot -u             # Update your prefix, if you've used another Wine build before
+./wine-*/bin/wine clock                   # Run any program you like
 ```
 
 > [!WARNING]
-> **Wine 11.23+ (macOS 27+):** Wine 11.23 dropped Rosetta 2 to support macOS beyond 27, so it requires disabling SIP and AMFI:
+> Wine 11.23+ won't start until you turn off SIP and AMFI, because it needs an entitlement that only Apple can grant:
 >
 > ```bash
-> csrutil disable                                              # in Recovery
-> sudo nvram boot-args="amfi_get_out_of_my_way=1"              # then reboot
+> csrutil disable                                    # in Recovery
+> sudo nvram boot-args="amfi_get_out_of_my_way=1"    # then reboot
 > ```
 >
-> To keep AMFI on and only turn off SIP's debugging restrictions, allowlist the loader's cdhash instead, see [Keeping AMFI on](#keeping-amfi-on-allowlist-the-loader-by-cdhash).
-
-> [!NOTE]
-> **Wine 11.0 - 11.22 (macOS 15 ↔ 27):** Install Rosetta 2:
->
-> ```bash
-> softwareupdate --install-rosetta
-> ```
-
-> [!TIP]
-> **Running Steam or CEF apps on Wine 11.23+:** KosmicKrisp lacks geometry shaders and pipeline statistics queries (capping `wined3d` at feature level `9_3`), so GPU rendering is unavailable. Launch Steam/CEF apps with `--no-sandbox --in-process-gpu --use-angle=swiftshader` to render on the CPU (not needed on 11.0 – 11.22).
+> If you'd rather keep AMFI on, [allow only Wine](docs/amfi-debugging.md#keeping-amfi-on-allowlist-the-loader-by-cdhash) instead.
 
 ## Getting Started (for Nix users)
 
-> [!NOTE]
-> **First build only:** Create the `ccache` directory:
->
-> ```bash
-> sudo mkdir -m0770 -p /nix/var/cache/ccache && sudo chown root:nixbld /nix/var/cache/ccache
-> ```
-
-### Decide which package you need
-
-List all available packages directly:
+Find out which specific Wine package you want:
 
 ```bash
 nix eval --json github:fractuscontext/wine-darwin-nix#packages.aarch64-darwin --apply builtins.attrNames
 ```
 
-- `wine-unstable`: latest vanilla Wine (native ARM64 with FEX, no patches)
+- `wine-unstable`: latest vanilla Wine, currently 11.23 (native ARM64 with FEX, no patches; needs [SIP and AMFI off](#2-setup))
 - `wine-unstable-patched`: latest Wine with all applicable patches
-- `wine_<major>_<minor>`: specific release, with DXMT where it applies (`11.19`–`11.22`, e.g. `wine_11_22`; append `-patched` to include all applicable patches)
+- `wine_<major>_<minor>`: specific vanilla release, e.g. `wine_11_22`
+- `wine_<major>_<minor>-patched`: the same release with DXMT (`11.19`+) and all applicable patches
 
-### Add to Your System
-
-Try a package first without adding it to your flake:
+You can try Wine before adding it into your environment. Wine is compiled on your Mac, so the first time takes a while:
 
 ```bash
-nix run github:fractuscontext/wine-darwin-nix#wine_11_22 -- winecfg
-nix run github:fractuscontext/wine-darwin-nix#wine-unstable -- cmd /c ver # ARM64
-nix run github:fractuscontext/wine-darwin-nix#wine-unstable -- 'C:\windows\syswow64\cmd.exe' /c "echo %PROCESSOR_ARCHITECTURE%" # x86 via FEX
+nix run github:fractuscontext/wine-darwin-nix#wine_11_22-patched -- winecfg
 ```
 
-Add the flake input and install via **nix-darwin** or **Home Manager** (pass `inputs` via `specialArgs`):
+Again, the latest version is this -> [![Latest release](https://img.shields.io/github/v/release/fractuscontext/wine-darwin-nix?label=download)](https://github.com/fractuscontext/wine-darwin-nix/releases/latest)
+
+### Add to Your System
 
 ```nix
 # flake.nix
 inputs.wine-darwin-nix.url = "github:fractuscontext/wine-darwin-nix";
 
-# nix-darwin
-environment.systemPackages = [ inputs.wine-darwin-nix.packages.aarch64-darwin.wine_11_22 ];
+# nix-darwin (for Home Manager, use home.packages)
+environment.systemPackages = [ inputs.wine-darwin-nix.packages.aarch64-darwin.wine_11_22-patched ];
+```
 
-# Home Manager
-home.packages = [ inputs.wine-darwin-nix.packages.aarch64-darwin.wine_11_22 ];
+Much like Wine from Nixpkgs, it puts its commands on your `PATH`, such as `wine`, `winecfg` and `wineserver`. To see all of them, list the package's `bin` folder:
+
+```bash
+ls $(nix build .\#wine_11_23-patched --no-link --print-out-paths)/bin
+```
+
+```text
+function_grep.pl msidb msiexec notepad regedit regsvr32 widl wine wineboot winebuild winecfg wineconsole winecpp winedump winefile wineg++ winegcc winemaker winemine winepath wineserver wmc wrc
 ```
 
 ### Patches
 
-Customize patches on any Wine package with `withPatches` using `ps.defaults`, `ps.all`, or specific patch names:
+To pick [patches](pkgs/wine-patches/) yourself, use `withPatches` on a package without `-patched`:
 
 ```nix
-let
-  wine-darwin = inputs.wine-darwin-nix.packages.aarch64-darwin;
-in
-[
-  (wine-darwin.wine_11_22.withPatches (ps: ps.defaults)) # default patches
-  (wine-darwin.wine_11_22.withPatches (ps: ps.all)) # all applicable patches (same as -patched)
-  (wine-darwin.wine_11_22.withPatches (ps: [ ps.cw20760-rosetta2-thunks ])) # DXMT + named patches
-  (wine-darwin.wine_11_22.withPatches (ps: lib.remove ps.opengl-batch ps.defaults)) # defaults minus one
-]
+wine_11_22.withPatches (ps: [ ps.dxmt ps.cw20760-rosetta2-thunks ]) # only these
+wine_11_22.withPatches (ps: lib.remove ps.opengl-batch ps.all) # everything except one
 ```
 
-See the full list of patches and supported Wine versions in [`pkgs/wine-patches/`](pkgs/wine-patches/).
+`ps.all` is every patch that supports your Wine version, like `-patched`.
 
-## Handy Tools for DevOps / forks
+## Build it yourself (for forks)
 
-This flake exposes helper apps for packaging standalone archives and running automated test suites.
+You need an Apple Silicon Mac with Nix installed (plus Rosetta 2 if running Wine 11.0–11.22), and no Xcode.
 
-### Portable Wine archives (`create-portable`)
-
-Bundles any Wine package from this flake (`x86_64` or ARM64) into a standalone `.zip` that runs without Nix, using [nix-dylibbundler](./nix-dylibbundler/README.md):
+### Build Wine
 
 ```bash
-nix run github:fractuscontext/wine-darwin-nix#create-portable -- \
-  -i "$(nix build --print-out-paths github:fractuscontext/wine-darwin-nix#wine_11_22)" \
-  -o my-wine.zip
+nix build .#wine_11_22-patched
+# for wine_11_23, turn off SIP and AMFI first (see Setup)
+./result/bin/wine clock
 ```
 
-The zip's top-level directory matches the Nix store path name without the hash.
-
-### Portable FEX archives (`create-portable-fex`)
-
-Packages the `fex_2611` build (`libarm64ecfex.dll`, `libwow64fex.dll`, `fex.reg`, license, and README) for external ARM64 Wine 11.23+ builds compiled with `arm64ec` in `--enable-archs`. Because FEX's DLLs only import Wine's own DLLs, no host dylibs are bundled.
+If you rebuild often, you can use `ccache`. Create its folder once, then add `ccache.` in front of the package:
 
 ```bash
-# Build the zip (pass -i <store-path> to override the default fex_2611 build)
-nix run github:fractuscontext/wine-darwin-nix#create-portable-fex -- -o fex.zip
+sudo mkdir -m0770 -p /nix/var/cache/ccache && sudo chown root:nixbld /nix/var/cache/ccache
+nix build .#ccache.wine_11_22-patched
+```
 
-# Install into a Wine prefix (remaps Wow64 amd64/x86 from xtajit to FEX)
-cp fex-*/libarm64ecfex.dll fex-*/libwow64fex.dll "$WINEPREFIX/drive_c/windows/system32/"
+### Make it portable
+
+The build above only runs on Macs that have its libraries in `/nix/store`. To make a `.zip` that runs without Nix, like the downloads on GitHub:
+
+```bash
+nix run .#create-portable -- -i result -o /my/path/my-wine.zip
+```
+
+On the other Mac, follow [Setup](#2-setup).
+
+Check out [nix-dylibbundler](./nix-dylibbundler/README.md) for more details.
+
+### Build FEX
+
+[FEX](https://fex-emu.com/) runs x86 programs on ARM64 Wine, and Wine 11.23+ here already includes it.
+
+```bash
+nix build .#fex_2611
+```
+
+You can also add it to another ARM64 Wine 11.23+, if that Wine was compiled with `arm64ec` in `--enable-archs`:
+
+```bash
+nix run .#create-portable-fex -- -o fex.zip && unzip fex.zip
+cp fex-*/*.dll "$WINEPREFIX/drive_c/windows/system32/"
 wine regedit fex-*/fex.reg
 ```
 
-### Automated tests (`wine-checks-wrapper`)
-
-Runs [WineTest](https://gitlab.winehq.org/wine/wine/-/wikis/Conformance-Tests) conformance suites and x86-64 emulation benchmarks (Coreinfo, 7-Zip, y-cruncher) in throwaway prefixes:
+### Build DXMT and LLVM
 
 ```bash
-# List available jobs
-nix run github:fractuscontext/wine-darwin-nix#wine-checks-wrapper
-
-# Run WineTest locally (always pass -o; test.winehq.org rejects patched builds)
-nix run github:fractuscontext/wine-darwin-nix#wine-checks-wrapper -- \
-  winetest result 64 -c -o "$PWD/out64.report" d3d11 dxgi
+nix build .#dxmt_0_81        # also builds LLVM 15 and the other compilers
+nix build .#llvm_15-arm64    # only LLVM 15
 ```
 
-## Testing guide / debugging
+DXMT's shaders need the GPU to compile, so keep `sandbox` off in `nix.conf`, which should be the default on macOS.
 
-Point `WINE` at the binary under test (`result/bin/wine` from `nix build`, or `./wine-<version>/bin/wine` from a release archive):
+### Troubleshooting
 
-```bash
-export WINE=./wine-<version>/bin/wine
-```
+| Component | Troubleshooting & Verification |
+| --- | --- |
+| **FEX / Rosetta** | [Is x86 code translated by FEX or Rosetta 2?](docs/fex-verification.md) |
+| **MoltenVK / KosmicKrisp / DXMT** | [Are the Vulkan and Direct3D 11 backends loaded?](docs/dxmt-verification.md) |
+| **Steam / CEF** | [Why does out-of-process GPU rendering fail?](docs/steam-cef-debugging.md) |
+| **AMFI & Wine 11.23+** | [Why is the ARM64 loader stopped with `Killed: 9`?](docs/amfi-debugging.md) |
+| **Wine (winemac.drv)** | [How do we render at native Retina resolution?](docs/retina-debugging.md) |
+| **Wine (GnuTLS)** | [Why do TLS connections fail?](docs/gnutls-debugging.md) |
+| **Wine (GStreamer)** | [Why does prefix startup fail on `kernel32.dll` (`c0000135`)?](docs/gstreamer-debugging.md) |
+| **Tests, in general** | TBD |
 
-### Prefix startup (GStreamer deadlock)
+## Contributing
 
-<details>
-<summary>Verify prefix creation and isolate <code>kernel32.dll</code> / GStreamer deadlocks</summary>
+### PRs welcome
 
-Boot a clean prefix:
+This repo is a downstream playground for upstream [Nixpkgs](https://github.com/NixOS/nixpkgs). All PRs are welcome!
 
-```bash
-WINEPREFIX=/tmp/testprefix "$WINE" clock
-```
+For commit messages, basic [Conventional Commits](https://www.conventionalcommits.org/) or the [Nixpkgs style](https://github.com/NixOS/nixpkgs/blob/master/CONTRIBUTING.md#commit-conventions) is fine.
 
-If it fails with `wine: could not load kernel32.dll, status c0000135`, retry with `winegstreamer` disabled:
+Package names follow the [Nixpkgs rules](https://github.com/NixOS/nixpkgs/blob/master/pkgs/README.md#package-naming). `pname` is the upstream name in lowercase, without the version, e.g. `wine`. If there are several versions, add it to the package name, e.g. `wine_11_22`.
 
-```bash
-rm -rf /tmp/testprefix
-WINEPREFIX=/tmp/testprefix WINEDLLOVERRIDES="winegstreamer=d" "$WINE" clock
-```
+### Why the whole stuff exists in the first place
 
-If `clock` starts cleanly, GStreamer's dylibs are either missing from the bundle or deadlocking against host libraries ([WineHQ #51086](https://bugs.winehq.org/show_bug.cgi?id=51086)).
+Most community builds are manually uploaded, meaning a compromised machine or a broken Xcode version creates an undetectable supply chain risk.
 
-</details>
+In DevOps, we want to make compiling software both traceable and simple. Documentation helps, but problem always comes from undocumented/build-from-source build-time and runtime dependencies, so I use Nix here.
 
-### Native ARM64 launch & `Killed: 9` (Wine 11.23+)
-
-<details>
-<summary>Verify ARM64 launch and configure SIP / AMFI or cdhash allowlisting</summary>
-
-A working 11.23+ ARM64 build ([`pkgs/wine_11_23`](pkgs/wine_11_23/default.nix)) should print the Windows version:
-
-```bash
-"$WINE" cmd /c ver
-# Microsoft Windows 10.0.19045
-```
-
-On stock macOS, every invocation dies immediately with `Killed: 9` (exit `137`). Per the [Wine 11.23 changelog](https://gitlab.winehq.org/wine/wine/-/releases/wine-11.23), the ARM64 loader (`lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine`) switches to 4K pages and reserves the low 8GB via `PAGEZERO`, requiring the restricted `com.apple.developer.cross-architecture-support` entitlement. Ad-hoc Nix builds cannot include an Apple provisioning profile (supplying one requires `CODESIGN_IDENTITY` and `PROVISIONING_PROFILE` at configure time).
-
-**Option A: Disable SIP & AMFI globally:**
-
-1. In Recovery, run `csrutil disable` (set **Permissive Security** in Startup Security Utility if `nvram` ignores `boot-args`), then reboot.
-2. Run `sudo nvram boot-args="amfi_get_out_of_my_way=1"` and reboot.
-
-Revert afterwards with `sudo nvram -d boot-args` and `csrutil enable` in Recovery.
-
-#### Keeping AMFI on (allowlist the loader by cdhash)
-
-**Option B: Keep AMFI enforcing:** Use [`amfi-allow`](https://github.com/Lakr233/amfi-allow) to add only the Wine loader's cdhash to `com.apple.security.coderequirements.plist`, leaving AMFI enabled and disabling only SIP debugging restrictions:
-
-1. In Recovery, run `csrutil enable --without debug`, then reboot (clear any prior AMFI boot-arg with `sudo nvram -d boot-args`).
-2. Allowlist the loader:
-
-   ```bash
-   AMFI_ALLOW=$(nix build --no-link --print-out-paths .#amfi-allow)
-   WINE=$(nix build --no-link --print-out-paths .#wine-unstable)
-   sudo "$AMFI_ALLOW/bin/amfi-allow" allow \
-     "$WINE/lib/wine/aarch64-unix/wine.app/Contents/MacOS/wine"
-   ```
-
-Use `amfi-allow status` to inspect and `sudo amfi-allow off` to clear.
-
-- **Ephemeral:** The override lives in `amfid`'s heap and resets on reboot or `amfid` restart. Re-run `allow`, or pass `allow --hold 60 <loader>` while launching (admitted processes keep running).
-- **Per-build:** Re-signing changes the cdhash, so re-run after rebuilding Wine. The portable zip's `wine.app` shares the Nix store build's cdhash.
-- **No code patching:** Requires root + `task_for_pid` (`--without debug`) to flip a heap flag (`vm.cs_system_enforcement=1` stays intact). `amfid` checks with `kSecCSDoNotValidateResources`, so `_CodeSignature` resource-seal warnings from `codesign --verify` are harmless.
-
-</details>
-
-### FEX emulation (Wine 11.23+)
-
-<details>
-<summary>Verify ARM64 binary and FEX DLL loading for 32-bit and 64-bit x86 apps</summary>
-
-1. Confirm Wine is native ARM64 (no Rosetta):
-
-   ```bash
-   file "$WINE"
-   # Mach-O 64-bit executable arm64
-   ```
-
-2. Verify 32-bit x86 loads `libwow64fex.dll` and prints `x86`:
-
-   ```bash
-   WINEDEBUG=+loaddll "$WINE" 'C:\windows\syswow64\cmd.exe' /c 'echo %PROCESSOR_ARCHITECTURE%' 2>&1 | grep -e fex -e '^x86'
-   ```
-
-3. Verify 64-bit x86-64 loads `libarm64ecfex.dll` (`hh.exe` is ARM64EC and only confirms wiring; test a real x86-64 `.exe` to exercise translation):
-
-   ```bash
-   WINEDEBUG=+loaddll "$WINE" hh.exe 2>&1 | grep fex   # closes when you close the help window
-   WINEDEBUG=+loaddll "$WINE" /path/to/program.exe 2>&1 | grep fex
-   ```
-
-If neither FEX DLL loads, see [Portable FEX archives](#portable-fex-archives-create-portable-fex).
-
-</details>
-
-### MoltenVK & DXMT (Direct3D 10/11)
-
-<details>
-<summary>Verify GPU detection and DXMT loading with DxCapsViewer</summary>
-
-Grab the [DxCapsViewer](https://github.com/microsoft/DxCapsViewer) release `.exe`.
-
-1. Check MoltenVK version and detected Apple GPU:
-
-   ```bash
-   MVK_CONFIG_LOG_LEVEL=3 "$WINE" /path/to/dxcapsviewer.exe
-   ```
-
-2. Check DXMT DLL loading and Metal Performance HUD:
-
-   ```bash
-   WINEDLLOVERRIDES="dxgi,d3d11,d3d10core=b" WINEDEBUG=+loaddll MTL_HUD_ENABLED=1 \
-     "$WINE" /path/to/dxcapsviewer.exe 2>&1 | grep -iE "err:module|winemetal|d3d11|dxgi"
-   ```
-
-DXMT v0.80 covers D3D10/11 only; D3D9 falling back to `wined3d` (`wined3d_guess_card_vendor "Apple"`) is expected.
-
-</details>
-
-### CEF / Steam GPU rendering
-
-<details>
-<summary>Verify out-of-process GPU acceleration and debug black windows or missing fonts</summary>
-
-Extract the Windows 64-bit Sample Application (`cefclient`) from [CEF builds](https://cef-builds.spotifycdn.com/index.html) to `/tmp/cef`. It exercises Steam's out-of-process GPU pipeline without requiring a login:
-
-```bash
-WINEPREFIX=/tmp/cefprefix "$WINE" /tmp/cef/Release/cefclient.exe --url=chrome://gpu --enable-logging=stderr 2> /tmp/cef.log
-```
-
-**Expected:** The page renders, `chrome://gpu` reports hardware acceleration, and resizing does not black out.
-
-**Black window:**
-
-```bash
-grep -c 'cross-process swapchain not supported' /tmp/cef.log                               # DXMT swapchain rejected (dxmt-cross-process.py missing)
-grep -ci 'gpu process.*exit\|crash' /tmp/cef.log                                           # GPU process crash-looping
-WINEDEBUG=+macdrv "$WINE" /tmp/cef/Release/cefclient.exe 2>&1 | grep 'Cross-process child' # patch 0002 missing
-```
-
-**Missing text:** Check `/tmp/cef.log` for `cannot find the FreeType font library`. Pass `--disable-gpu` (`-cef-disable-gpu` for Steam) to test software rendering as a control.
-
-</details>
-
-### HTTPS / TLS (GnuTLS)
-
-<details>
-<summary>Verify <code>libgnutls</code> loading and portable dylib linkage</summary>
-
-Trace `dlopen` for GnuTLS (a broken build logs `Failed to load libgnutls, secure connections will not be available`):
-
-```bash
-WINEDEBUG=+module "$WINE" iexplore.exe "[https://google.com](https://google.com)" 2>&1 | grep -E "(dlopen|gnutls)"
-```
-
-In a portable archive, confirm `libgnutls` is bundled and linked:
-
-```bash
-cd wine-*/lib/wine/x86_64-unix
-ls -l | grep gnutls
-otool -L bcrypt.so crypt32.so | grep gnutls
-```
-
-To test `dyld` loading outside Wine, use `x86_64` Python from `nixpkgs-26.05-darwin` (macOS's `arch -x86_64 python3` behaves differently):
-
-```bash
-nix shell --system x86_64-darwin nixpkgs/nixpkgs-26.05-darwin#python3
-python3 -c "import ctypes; ctypes.cdll.LoadLibrary('./libgnutls.30.dylib')"
-```
-
-</details>
+Slop is everywhere in 2026, whether written by humans or AI. In DevOps, I'd define it as wasting electricity to reinvent the wheel worse, like writing another `configure.ac` bash wrapper that nobody knows how to read or run without asking an AI. I had fun stripping Xcode out as a build dependency to learn how it all works, and I hope you do too.
