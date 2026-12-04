@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-# DXMT built from source at upstream commit f0f9000, following DXMT's own CI and nixpkgs'
+# DXMT v0.81-rc.0 built from source, following DXMT's own CI and nixpkgs'
 # dxmt package (https://github.com/NixOS/nixpkgs/pull/519111). The package has every
 # architecture, and dxmt.x86_64, dxmt.i386 and dxmt.arm64 have one each. They consist of:
 #   Windows DLLs, such as d3d11.dll   compiled by llvm-mingw
@@ -31,6 +31,8 @@
 }:
 
 let
+  version = "0.81-rc.0";
+
   # DXMT's build runs `xcrun metal` to compile shaders
   xcrun = runCommand "xcrun" { } ''
     mkdir -p $out/bin
@@ -50,13 +52,13 @@ let
       mesonFlags ? [ ],
     }:
     stdenvNoCC.mkDerivation {
-      pname = "dxmt_0.8-${lib.removeSuffix ".txt" crossFile}";
-      version = "f0f9000";
+      pname = "dxmt-${lib.removeSuffix ".txt" crossFile}";
+      inherit version;
 
       src = fetchFromGitHub {
         owner = "3Shain";
         repo = "dxmt";
-        rev = "f0f9000034f5c67d20798784df0cf53d9db6976d";
+        tag = "v${version}";
         hash = "sha256-uPRQ3wVhX+J/QLEseCkIkCRr1YUDql1Yua6PfqjaEqA=";
         fetchSubmodules = true;
       };
@@ -144,7 +146,8 @@ let
   };
 in
 symlinkJoin {
-  name = "dxmt_0.8-f0f9000";
+  pname = "dxmt";
+  inherit version;
   paths = lib.attrValues archs;
   passthru = archs;
   inherit (archs.arm64) meta;

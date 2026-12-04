@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MIT
 
-# Prebuilt DXMT v0.80 (upstream commit 589adb7), with the check that refuses cross-process swapchains NOPed out:
+# Prebuilt DXMT v0.80, with the check that refuses cross-process swapchains NOPed out:
 # CEF's GPU process asks for exactly that, so dxmt-cross-process.py patches it in the
 # prebuilt d3d11.dll. pkgs/wine-patches/dxmt installs the result, and has Wine's side of it.
 {
@@ -13,8 +13,8 @@
 }:
 
 stdenvNoCC.mkDerivation {
-  pname = "dxmt_0.8";
-  version = "589adb7";
+  pname = "dxmt";
+  version = "0.80";
 
   src = fetchzip {
     url = "https://github.com/3Shain/dxmt/releases/download/v0.80/dxmt-v0.80-builtin.tar.gz";

@@ -36,8 +36,8 @@ let
       stdenvArm64
       ;
     fex = packages.fex_2611;
-    dxmtPrebuilt = packages."dxmt_0.8-589adb7";
-    dxmtFromSource = packages."dxmt_0.8-f0f9000";
+    dxmtPrebuilt = packages.dxmt_0_80;
+    dxmtFromSource = packages.dxmt_0_81;
   };
 
   packages =
@@ -45,8 +45,8 @@ let
     // {
       # DXMT runs Direct3D 10 and 11 on Metal: upstream's prebuilt release, and a newer
       # version built from source that also works on ARM64 Wine
-      "dxmt_0.8-589adb7" = callPackage ./pkgs/dxmt_0.8-589adb7 { };
-      "dxmt_0.8-f0f9000" = callPackage ./pkgs/dxmt_0.8-f0f9000 { };
+      dxmt_0_80 = callPackage ./pkgs/dxmt_0_80 { };
+      dxmt_0_81 = callPackage ./pkgs/dxmt_0_81 { };
 
       # What DXMT is built with: a Metal shader compiler, a Windows compiler that supports
       # ARM64EC, and LLVM 15 for each kind of Mac

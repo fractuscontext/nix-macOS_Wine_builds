@@ -16,7 +16,7 @@ Which DXMT gets installed depends on the Wine release:
 
 | Wine | DXMT |
 | :--- | :--- |
-| 11.19 - 11.22 (x86_64) | [`dxmt_0.8-589adb7`](../../dxmt_0.8-589adb7/default.nix), upstream's prebuilt v0.80 |
-| 11.23+ (ARM64) | [`dxmt_0.8-f0f9000`](../../dxmt_0.8-f0f9000/default.nix), built from source |
+| 11.19 - 11.22 (x86_64) | [`dxmt_0_80`](../../dxmt_0_80/default.nix), upstream's prebuilt v0.80 |
+| 11.23+ (ARM64) | [`dxmt_0_81`](../../dxmt_0_81/default.nix), v0.81-rc.0, built from source |
 
 The change to Wine comes from [codeWonderland/neutron](https://github.com/codeWonderland/neutron) (MIT, AI-assisted per its author).

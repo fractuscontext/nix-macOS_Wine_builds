@@ -8,7 +8,7 @@ without the libraries left out here.
  
  dxmt_version = vcs_tag(
 -  command: ['git', 'describe', '--always'],
-+  command: ['echo', 'f0f9000'],
++  command: ['echo', 'v0.81-rc.0'],
    input:  'version.h.in',
    output: 'version.h',
  )
