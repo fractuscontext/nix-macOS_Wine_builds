@@ -1,16 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # Daily: check for a new Wine 11 release. When there is one, bump the wine pin, move
-# the previous release to pkgs/wine-releases.json, commit that to main, tag the commit
-# wine-<version> and start release-build.yml for the tag. No range edits are needed:
+# the previous release to pkgs/wine-releases.json, commit that to main and start
+# release-build.yml, which releases it and tags the commit wine-<version>. No range edits are needed:
 # wine_<version>-patched tries every optional patch and skips the ones that no longer
 # apply (tryPatches in nix/wine-passthru.nix).
-# A push to main that moves the pin by hand (the tag job) is tagged and released too.
-# A tag pushed with the workflow's own token doesn't start other workflows, so the
-# release is dispatched explicitly, and on main so its Nix binary cache is saved where
-# every later build can restore it.
+# A push to main that moves the pin by hand (the tag job) is released too. Releases run
+# on main, so that their Nix binary cache is saved where every later build can restore it.
 name: Update Sources
 
 on:
@@ -36,7 +34,6 @@ jobs:
           ref: main
 
       - uses: nixbuild/nix-quick-install-action@v35
-      - uses: Mic92/hestia@v3
 
       - name: Update Pin
         id: pin
@@ -78,9 +75,7 @@ jobs:
             echo "::notice::$tag already exists; run Release Build by hand to rebuild"
             exit 0
           fi
-          git tag "$tag" HEAD
-          git push origin "refs/tags/$tag"
-          gh workflow run release-build.yml --ref main -f tag="$tag"
+          gh workflow run release-build.yml --ref main -f version="$VERSION" -f release=true
 
   tag:
     if: ${{ github.event_name == 'push' }}
@@ -115,9 +110,7 @@ jobs:
 
           tag="wine-$new"
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
-            echo "::notice::$tag already exists; push a new tag or run Release Build by hand to rebuild"
+            echo "::notice::$tag already exists; run Release Build by hand to rebuild"
             exit 0
           fi
-          git tag "$tag" HEAD
-          git push origin "refs/tags/$tag"
-          gh workflow run release-build.yml --ref main -f tag="$tag"
+          gh workflow run release-build.yml --ref main -f version="$new" -f release=true

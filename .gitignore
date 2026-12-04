@@ -5,3 +5,5 @@ debug_suite/
 .pre-commit-config.yaml
 .winetest/
 result
+# WineTest reports, e.g. from wine-checks-wrapper
+*.report

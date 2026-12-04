@@ -2,47 +2,36 @@
 #
 # SPDX-License-Identifier: MIT
 
-# Builds one Wine release twice and releases it as wine-<version>:
+# Builds one Wine release twice, and can release it as wine-<version>:
 #   wine-<version>.zip          wine_<major>_<minor>, unpatched
 #   wine-<version>-patched.zip  wine_<major>_<minor>-patched, with DXMT and every optional
 #                               patch that applies (see pkgs/wine-patches)
 # Each goes config -> build -> zip -> WineTest. ARM64 builds (11.23 on) need macOS 27,
 # newer than the runner, so their WineTest is skipped.
 #
-# - A tag picks its version; otherwise the `version` input does, and without either
-#   the run builds wine-unstable, the newest release.
-# - A manual run on main with a tag (what update-sources.yml starts after a pin bump
-#   merges) builds that tag's commit and releases it under the tag. Running on main
-#   matters for the Nix binary cache (hestia), which GitHub scopes to the run's ref;
-#   only main's can be restored everywhere.
-# - A pushed wine-<version> tag builds and releases that version too.
-# - A manual run builds the chosen branch; it releases only when asked to, and then
-#   (re)creates the tag at the built commit.
-# - Each release carries both zips, their WineTest reports and ccache.tar, the build's
+# Always run by hand or by update-sources.yml, on main: other branches can restore main's
+# Nix store cache (see .github/actions/setup), but not each other's.
+# - `version` picks the Wine release; without it the run builds wine-unstable, the newest.
+# - `release` releases the build, and (re)creates the wine-<version> tag at the built commit.
+#   Each release carries both zips, their WineTest reports and ccache.tar, the build's
 #   ccache, which every later run restores (see .github/actions/setup).
-# - A manual run with a test PR number builds that PR's code with untrusted caches,
-#   never releases, and posts the result as a comment on the PR.
+# - `pr` builds that PR's code with untrusted caches instead, never releases, and posts
+#   the result as a comment on the PR.
 name: Release Build
 
 on:
-  push:
-    tags: ["wine-*"]
   workflow_dispatch:
     inputs:
-      pr:
-        description: "Test PR: build this PR number instead (never released; result is commented on the PR)"
-        type: string
-        default: ""
-      tag:
-        description: "Release tag: build this existing wine-<version> tag's commit and release it (run on main)"
+      version:
+        description: "Wine version to build, e.g. 11.22 (default: the newest)"
         type: string
         default: ""
       release:
-        description: "Release the build (always on for a tag; ignored for a test PR)"
+        description: "Release the build, and move the wine-<version> tag to this commit"
         type: boolean
         default: false
-      version:
-        description: "Wine version to build when no tag picks one, e.g. 11.22 (default: the newest)"
+      pr:
+        description: "Test PR: build this PR number instead (never released; result is commented on the PR)"
         type: string
         default: ""
 
@@ -68,12 +57,7 @@ jobs:
       contents: read
     outputs:
       tag: ${{ steps.version.outputs.tag }}
-      zip: ${{ steps.version.outputs.tag }}.zip
-      patched-zip: ${{ steps.version.outputs.tag }}-patched.zip
       arch: ${{ steps.build.outputs.arch }}
-      artifact: ${{ steps.version.outputs.tag }}-${{ github.run_id }}
-      winetest-artifact: winetest-${{ steps.version.outputs.tag }}-${{ github.run_id }}
-      ccache-artifact: ccache-${{ github.run_id }}
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
     steps:
       - name: Check Test PR Number
@@ -84,7 +68,7 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          ref: ${{ inputs.pr && format('refs/pull/{0}/head', inputs.pr) || github.ref }}
           persist-credentials: false
 
       # PR code only restores the Nix binary cache, so it can't poison it for releases
@@ -96,42 +80,24 @@ jobs:
       - name: Version
         id: version
         env:
-          PR: ${{ inputs.pr }}
-          INPUT_TAG: ${{ inputs.tag }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          want=""
-          if [ -n "$INPUT_TAG" ]; then want=$INPUT_TAG; elif [ -z "$PR" ] && [ "$GITHUB_REF_TYPE" = tag ]; then want=$GITHUB_REF_NAME; fi
-          if [ -n "$want" ]; then version=${want#wine-}
-          elif [ -n "$INPUT_VERSION" ]; then version=$INPUT_VERSION
-          else version=$(nix eval --raw .#wine-unstable.version)
-          fi
+          version=${INPUT_VERSION:-$(nix eval --raw .#wine-unstable.version)}
           package="wine_${version//./_}"
           if [ "$(nix eval --raw ".#$package.version" 2>/dev/null)" != "$version" ]; then
             echo "::error::This flake has no Wine $version (no package $package)"
             exit 1
           fi
-          {
-            echo "tag=wine-$version"
-            echo "package=$package"
-            echo "patched-package=$package-patched"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Config
-        env:
-          PACKAGE: ${{ steps.version.outputs.package }}
-          PATCHED_PACKAGE: ${{ steps.version.outputs.patched-package }}
-        run: nix build -L --no-link ".#ccache.$PACKAGE.configure" ".#ccache.$PATCHED_PACKAGE.configure"
+          { echo "tag=wine-$version"; echo "package=$package"; } >> "$GITHUB_OUTPUT"
 
       # Nix compiles and runs `make install` inside the one derivation
       - name: Build
         id: build
         env:
           PACKAGE: ${{ steps.version.outputs.package }}
-          PATCHED_PACKAGE: ${{ steps.version.outputs.patched-package }}
         run: |
           out=$(nix build -L --no-link --print-out-paths ".#ccache.$PACKAGE")
-          patched=$(nix build -L --no-link --print-out-paths ".#ccache.$PATCHED_PACKAGE")
+          patched=$(nix build -L --no-link --print-out-paths ".#ccache.$PACKAGE-patched")
           if [ -d "$out/lib/wine/x86_64-unix" ]; then arch=x86_64; else arch=arm64; fi
           { echo "out=$out"; echo "patched=$patched"; echo "arch=$arch"; } >> "$GITHUB_OUTPUT"
 
@@ -153,14 +119,14 @@ jobs:
           PATCHED: ${{ steps.build.outputs.patched }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          for variant in plain patched; do
-            if [ "$variant" = plain ]; then wine=$OUT; prefix=$TAG; else wine=$PATCHED; prefix=$TAG-patched; fi
+          for build in "$OUT:$TAG" "$PATCHED:$TAG-patched"; do
+            wine=${build%%:*} name=${build#*:}
             for arch in 32 64; do
-              report="$PWD/output/$prefix-winetest$arch.report"
+              report="$PWD/output/$name-winetest$arch.report"
               # WineTest exits non-zero when any test fails; only a missing report means Wine broke
               # shellcheck disable=SC2086 # WINETESTS is a space-separated list
               nix run .#wine-checks-wrapper -- winetest "$wine" "$arch" -c -t ci -o "$report" $WINETESTS || true
-              [ -f "$report" ] || { echo "::error::$variant winetest$arch produced no report"; exit 1; }
+              [ -f "$report" ] || { echo "::error::$name winetest$arch produced no report"; exit 1; }
               grep "tests executed" "$report" || true
             done
           done
@@ -179,29 +145,21 @@ jobs:
           compression-level: 0
           retention-days: 1
 
-      - name: Upload WineTest Reports
-        if: ${{ !cancelled() && steps.version.outputs.tag }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: winetest-${{ steps.version.outputs.tag }}-${{ github.run_id }}
-          path: output/*.report
-          if-no-files-found: ignore
-          retention-days: 30
-
+      # Both zips, and their WineTest reports (x86_64 only)
       - name: Upload Build
         id: upload
         if: ${{ !cancelled() && steps.version.outputs.tag }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.version.outputs.tag }}-${{ github.run_id }}
-          path: output/*.zip
+          path: output/
           if-no-files-found: ignore
           compression-level: 0
           retention-days: ${{ inputs.pr && 7 || 30 }}
 
   release:
     needs: build
-    if: ${{ !inputs.pr && (startsWith(github.ref, 'refs/tags/') || inputs.tag || inputs.release) }}
+    if: ${{ !inputs.pr && inputs.release }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -212,37 +170,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.build.outputs.tag }}
-          ZIP: ${{ needs.build.outputs.zip }}
-          PATCHED_ZIP: ${{ needs.build.outputs.patched-zip }}
-          ARTIFACT: ${{ needs.build.outputs.artifact }}
-          WINETEST_ARTIFACT: ${{ needs.build.outputs.winetest-artifact }}
-          CCACHE_ARTIFACT: ${{ needs.build.outputs.ccache-artifact }}
-          INPUT_TAG: ${{ inputs.tag }}
           ARCH: ${{ needs.build.outputs.arch }}
         run: |
-          notes=""
           if [ "$ARCH" = arm64 ]; then
             notes="Native ARM64 Wine with FEX for x86 programs. Needs macOS 27, and runs only with SIP off and amfi_get_out_of_my_way=1 (see the README)."
           else
             notes="x86_64 Wine, run under Rosetta 2. Needs macOS 15 or later."
           fi
           notes+=" $TAG.zip is unpatched. $TAG-patched.zip adds DXMT and the patches that Steam needs, among others."
-          gh run download "$GITHUB_RUN_ID" -n "$ARTIFACT" -n "$CCACHE_ARTIFACT" -D output
-          # An ARM64 run has no WineTest reports, so no artifact for them
-          gh run download "$GITHUB_RUN_ID" -n "$WINETEST_ARTIFACT" -D output || true
-          # Both zips, their WineTest reports (x86_64 only), and the ccache that later runs restore
-          assets=("output/$ARTIFACT/$ZIP" "output/$ARTIFACT/$PATCHED_ZIP" "output/$CCACHE_ARTIFACT/ccache.tar")
-          shopt -s nullglob
-          assets+=("output/$WINETEST_ARTIFACT"/*.report)
-          if [[ "$GITHUB_REF" == refs/tags/* || -n "$INPUT_TAG" ]]; then
-            # Built from an existing tag: keep the tag, replace only its release
-            gh release delete "$TAG" -y 2>/dev/null || true
-            gh release create "$TAG" "${assets[@]}" --verify-tag --title "$TAG" --notes "$notes" --generate-notes
-          else
-            # Built from a branch: (re)create the tag at this commit
-            gh release delete "$TAG" --cleanup-tag -y 2>/dev/null || true
-            gh release create "$TAG" "${assets[@]}" --target "$GITHUB_SHA" --title "$TAG" --notes "$notes" --generate-notes
-          fi
+          # The zips and WineTest reports, and the ccache that later runs restore
+          gh run download "$GITHUB_RUN_ID" -n "$TAG-$GITHUB_RUN_ID" -n "ccache-$GITHUB_RUN_ID" -D output
+          # (Re)create the release and its tag at the built commit
+          gh release delete "$TAG" --cleanup-tag -y 2>/dev/null || true
+          gh release create "$TAG" output/*/* --target "$GITHUB_SHA" --title "$TAG" --notes "$notes" --generate-notes
 
   comment:
     needs: build

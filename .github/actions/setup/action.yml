@@ -8,8 +8,8 @@ description: Nix, binary cache and ccache
 inputs:
   trusted:
     description: >-
-      "false" for builds of PR code: the Nix binary cache is only restored, never
-      saved, so it can't be poisoned for release builds.
+      "false" for builds of PR code: the Nix store cache is only restored, never saved,
+      so it can't be poisoned for release builds.
     default: "true"
 
 runs:
@@ -17,8 +17,15 @@ runs:
   steps:
     - uses: nixbuild/nix-quick-install-action@v35
 
-    - if: inputs.trusted == 'true'
-      uses: Mic92/hestia@v3
+    # The Nix store, from GitHub's cache. Every run restores the newest cache it can see
+    # (its own branch's, or main's) and saves a new one with what it built; GitHub evicts
+    # the least recently used caches once the repo passes 10 GB
+    - uses: nix-community/cache-nix-action@v7
+      with:
+        primary-key: nix-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-prefixes-first-match: nix-${{ runner.os }}-
+        save: ${{ inputs.trusted }}
+        gc-max-store-size: 8G
 
     # Every release carries its build's ccache as a ccache.tar asset (see
     # release-build.yml). Release assets aren't scoped to a branch or tag, unlike
