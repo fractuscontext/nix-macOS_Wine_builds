@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # Every push: configure the newest release of each architecture, plain and -patched
 # (wine_11_22, the last x86_64 one, and wine-unstable, ARM64), as a quick check that the
@@ -31,4 +31,4 @@ jobs:
       - uses: ./.github/actions/setup
 
       - name: Config
-        run: nix build -L --no-link .#wine_11_22.configure .#wine_11_22-patched.configure .#wine-unstable.configure .#wine-unstable-patched.configure
+        run: nix build -L --no-link .#ccache.wine_11_22.configure .#ccache.wine_11_22-patched.configure .#ccache.wine-unstable.configure .#ccache.wine-unstable-patched.configure

@@ -19,6 +19,8 @@
   # Fixed in https://github.com/llvm/llvm-project/pull/208453
   # Same error on Linux: https://github.com/FEX-Emu/FEX/discussions/6013
   stdenvArm64 ? pkgs.llvmPackages_23.stdenv,
+  # Shell code that sets up ccache (nix/ccache-config.nix), to build DXMT through it too
+  ccacheConfig ? null,
 }:
 
 let
@@ -46,7 +48,7 @@ let
       # DXMT runs Direct3D 10 and 11 on Metal: upstream's prebuilt release, and a newer
       # version built from source that also works on ARM64 Wine
       dxmt_0_80 = callPackage ./pkgs/dxmt_0_80 { };
-      dxmt_0_81 = callPackage ./pkgs/dxmt_0_81 { };
+      dxmt_0_81 = callPackage ./pkgs/dxmt_0_81 { inherit ccacheConfig; };
 
       # What DXMT is built with: a Metal shader compiler, a Windows compiler that supports
       # ARM64EC, and LLVM 15 for each kind of Mac

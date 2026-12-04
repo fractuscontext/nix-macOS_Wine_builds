@@ -15,6 +15,9 @@
   fetchFromGitHub,
   runCommand,
   symlinkJoin,
+  writeText,
+  runtimeShell,
+  ccache,
   meson,
   ninja,
   python3,
@@ -28,6 +31,8 @@
   wine_11_22,
   wine_11_23,
   xcrun-metal,
+  # Shell code that sets up ccache; null builds without it
+  ccacheConfig ? null,
 }:
 
 let
@@ -38,6 +43,30 @@ let
     mkdir -p $out/bin
     ln -s ${lib.getExe xcrun-metal} $out/bin/xcrun
   '';
+
+  # The same compiler commands, but through ccache. ccache tells compilers apart by size and
+  # date, which can be the same for two versions in the Nix store, so it gets the path instead
+  withCcache =
+    cc:
+    if ccacheConfig == null then
+      cc
+    else
+      runCommand "ccache-${cc.name}"
+        {
+          setup = writeText "ccache-setup" ''
+            #!${runtimeShell}
+            ${ccacheConfig}
+            export CCACHE_COMPILERCHECK=string:${cc} CCACHE_COMPILERTYPE=clang
+          '';
+        }
+        ''
+          mkdir -p $out/bin
+          for compiler in ${cc}/bin/*{gcc,g++,clang,clang++}; do
+            [ -x "$compiler" ] || continue
+            { cat $setup; echo "exec ${lib.getExe ccache} $compiler \"\$@\""; } > $out/bin/''${compiler##*/}
+            chmod +x $out/bin/''${compiler##*/}
+          done
+        '';
 
   arm64Wine = callPackage ./wine-sdk.nix {
     inherit llvm-mingw;
@@ -80,13 +109,14 @@ let
         tinyxxd
         darwin.cctools
         darwin.sigtool
+        (withCcache llvm-mingw)
         llvm-mingw
       ];
 
       # The compiler for the macOS side; crossFile names the one for Windows
       env = {
-        CC_FOR_BUILD = "${llvm.clang}/bin/clang";
-        CXX_FOR_BUILD = "${llvm.clang}/bin/clang++";
+        CC_FOR_BUILD = "${withCcache llvm.clang}/bin/clang";
+        CXX_FOR_BUILD = "${withCcache llvm.clang}/bin/clang++";
       };
 
       mesonBuildType = "release";
