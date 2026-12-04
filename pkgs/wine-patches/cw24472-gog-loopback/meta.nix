@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Let GOG Galaxy bind to loopback addresses other than 127.0.0.1, which macOS doesn't support";
@@ -13,5 +13,4 @@
       max = "12.0";
     }
   ];
-  default = false;
 }

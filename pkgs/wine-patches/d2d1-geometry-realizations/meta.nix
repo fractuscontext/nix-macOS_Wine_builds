@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Draw geometry realizations on every Direct2D render target, not only on command lists, which leaves parts of Photoshop's UI unpainted";
@@ -12,5 +12,4 @@
       max = "12.0";
     }
   ];
-  default = false;
 }

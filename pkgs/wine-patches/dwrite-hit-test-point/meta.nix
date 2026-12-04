@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Implement IDWriteTextLayout::HitTestPoint, which returned E_NOTIMPL before Wine 11.21";
@@ -12,5 +12,4 @@
       max = "11.21";
     }
   ];
-  default = false;
 }

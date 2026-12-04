@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Keep letter keys working in games while a Japanese, Korean or other input method is selected";
@@ -12,5 +12,4 @@
       max = "12.0";
     }
   ];
-  default = true;
 }

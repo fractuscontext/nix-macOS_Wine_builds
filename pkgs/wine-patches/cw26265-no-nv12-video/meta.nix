@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Skip the NV12 output format in Media Foundation's video decoder on macOS";
@@ -13,5 +13,4 @@
       max = "12.0";
     }
   ];
-  default = false;
 }

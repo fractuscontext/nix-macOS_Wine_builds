@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Epic Games Launcher fixes: pump messages during IE page navigation, and start the launcher on the default window station";
@@ -13,5 +13,4 @@
       max = "11.21";
     }
   ];
-  default = false;
 }

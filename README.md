@@ -35,7 +35,7 @@ This README has a few parts:
 | **Vulkan** | KosmicKrisp | MoltenVK |
 | **Steam & CEF** | Works in `-patched` (Metal GPU) | Works in `-patched` (Metal GPU, 11.19+) |
 | **Download Link** | [![Download latest](https://img.shields.io/github/v/release/fractuscontext/wine-darwin-nix?label=download&logo=github)](https://github.com/fractuscontext/wine-darwin-nix/releases/latest) | [![Download wine-11.22](https://img.shields.io/badge/download-wine--11.22-blue?logo=github)](https://github.com/fractuscontext/wine-darwin-nix/releases/tag/wine-11.22) |
-| **What to download** | `-patched.zip`: DXMT 0.81-rc.0, CEF and CrossOver patches **(Recommended)** <br> <br> `.zip`: upstream Wine with FEX | `-patched.zip`: DXMT 0.80 (11.19+), CEF and CrossOver patches **(Recommended)** <br> <br> `.zip`: upstream Wine |
+| **What to download** | `-patched.zip`: DXMT 0.81-rc.0, CEF, CrossOver and [community patches](pkgs/wine-patches/) **(Recommended)** <br> <br> `.zip`: upstream Wine with FEX | `-patched.zip`: DXMT 0.80 (11.19+), CEF, CrossOver and [community patches](pkgs/wine-patches/) **(Recommended)** <br> <br> `.zip`: upstream Wine |
 
 ### 2. Setup
 
@@ -95,8 +95,10 @@ To pick [patches](pkgs/wine-patches/) yourself, use `withPatches` on a package w
 
 ```nix
 wine_11_22.withPatches (ps: [ ps.dxmt ps.cw20760-rosetta2-thunks ]) # only these
-wine_11_22.withPatches (ps: lib.remove ps.opengl-batch ps.defaults) # the defaults minus one
+wine_11_22.withPatches (ps: lib.remove ps.opengl-batch ps.all) # everything except one
 ```
+
+`ps.all` is every patch that supports your Wine version, like `-patched`.
 
 ## Build it yourself (for forks)
 
@@ -171,5 +173,3 @@ This repo is a downstream playground for upstream [Nixpkgs](https://github.com/N
 For commit messages, basic [Conventional Commits](https://www.conventionalcommits.org/) or the [Nixpkgs style](https://github.com/NixOS/nixpkgs/blob/master/CONTRIBUTING.md#commit-conventions) is fine.
 
 Package names follow the [Nixpkgs rules](https://github.com/NixOS/nixpkgs/blob/master/pkgs/README.md#package-naming). `pname` is the upstream name in lowercase, without the version, e.g. `wine`. If there are several versions, add it to the package name, e.g. `wine_11_22`.
-
-Some versions are broken, but they're kept for backporting purposes.

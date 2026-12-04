@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Only use ASLR for programs built for Windows Vista or later";
@@ -13,5 +13,4 @@
       max = "11.6";
     }
   ];
-  default = false;
 }

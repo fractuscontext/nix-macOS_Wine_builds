@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Set Helldivers 2's app icon only once";
@@ -13,5 +13,4 @@
       max = "11.2";
     }
   ];
-  default = false;
 }

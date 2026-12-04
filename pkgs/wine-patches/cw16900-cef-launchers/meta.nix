@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Fix specific libcef.dll and Qt WebEngine builds in memory, for Wizard101, BeamNG.drive, the Rockstar Games Launcher, Ubisoft Connect, the EA app and Cities: Skylines 2";
@@ -13,5 +13,4 @@
       max = "12.0";
     }
   ];
-  default = false;
 }

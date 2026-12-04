@@ -38,19 +38,16 @@ in
       source
       ranges
       versions
-      default
       ;
   }) optionalPatches;
 
   # The same build with some of the optional patches in pkgs/wine-patches added:
   #   wine_11_22.withPatches (ps: [ ps.cw20760-rosetta2-thunks ])
-  #   wine_11_22.withPatches (ps: ps.defaults)
-  #   wine_11_22.withPatches (ps: lib.remove ps.opengl-batch ps.defaults)
   #   wine_11_22.withPatches (ps: ps.all)
-  # ps holds every patch by folder name, plus `defaults`, the patches whose meta.nix
-  # says default = true and that apply to this Wine release, and `all`, every patch
-  # that applies to this Wine release. Picking a patch that
-  # doesn't apply to this release fails with a message naming both. Each patch adds
+  #   wine_11_22.withPatches (ps: lib.remove ps.opengl-batch ps.all)
+  # ps holds every patch by folder name, plus `all`, every patch that applies to this
+  # Wine release. Picking a patch that doesn't apply to this release fails with a message
+  # naming both. Each patch adds
   # its `patches` to the build and its `postInstall` after the recipe's own. Built
   # from finalPackage, so calling withPatches on a patched build adds to it.
   withPatches =
@@ -59,7 +56,6 @@ in
       all = lib.filter (accepts finalAttrs.version) (lib.attrValues optionalPatches);
       ps = optionalPatches // {
         inherit all;
-        defaults = lib.filter (p: p.default) all;
       };
       # Patches the build already carries are skipped
       chosen = lib.filter (p: !lib.elem p.name finalAttrs.passthru.extraPatches) (
@@ -94,7 +90,6 @@ in
       all = lib.filter (accepts finalAttrs.version) (lib.attrValues optionalPatches);
       ps = optionalPatches // {
         inherit all;
-        defaults = lib.filter (p: p.default) all;
       };
       chosen = lib.filter (
         p: accepts finalAttrs.version p && !lib.elem p.name finalAttrs.passthru.extraPatches

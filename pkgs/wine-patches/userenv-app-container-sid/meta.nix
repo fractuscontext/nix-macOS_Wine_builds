@@ -12,5 +12,4 @@
       max = "12.0";
     }
   ];
-  default = true;
 }
