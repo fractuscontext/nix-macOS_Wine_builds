@@ -10,6 +10,7 @@
   pkgs,
   pkgs-x86_64,
   stdenv,
+  stdenvArm64,
   fex,
   # DXMT for x86_64 Wine, and the one for ARM64 Wine
   dxmtPrebuilt,
@@ -36,6 +37,7 @@ let
     if isArm64 version then
       pkgs.callPackage ../pkgs/wine_11_23 {
         pkgs-aarch64 = pkgs;
+        stdenv = stdenvArm64;
         dxmt = pkgs.symlinkJoin {
           name = "dxmt-arm64";
           paths = [
@@ -44,7 +46,6 @@ let
           ];
         };
         inherit
-          stdenv
           fex
           version
           src

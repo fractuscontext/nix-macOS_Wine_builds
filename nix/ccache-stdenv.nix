@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # The stdenv every Wine compile goes through: nixpkgs' ccacheStdenv, configured as on
 # https://wiki.nixos.org/wiki/CCache. The cache lives outside the store, so builds
@@ -8,9 +8,10 @@
 #   sudo mkdir -m0770 -p /nix/var/cache/ccache
 #   sudo chown root:nixbld /nix/var/cache/ccache
 # With the daemon's sandbox on, also add it to extra-sandbox-paths in nix.conf.
-{ ccacheStdenv }:
+{ ccacheStdenv, stdenv }:
 
 ccacheStdenv.override {
+  inherit stdenv;
   extraConfig = ''
     export CCACHE_COMPRESS=1
     export CCACHE_SLOPPINESS=random_seed

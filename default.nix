@@ -12,6 +12,13 @@
   xcrun-metal ? throw "default.nix: pass xcrun-metal, the package of the flake in ./xcrun-metal",
   # The compiler Wine is built with; pass a ccacheStdenv to build through ccache
   stdenv ? pkgs.stdenv,
+  # The compiler for ARM64 Wine, which needs clang 23 or later. Older versions pass the wrong
+  # arguments when ARM64EC code calls a variadic function through x86_64 code. Wine's first RPC
+  # call to its service manager does that, so 64-bit x86 programs crashed when they loaded
+  # secur32.dll ("Secur32.dll" failed to initialize).
+  # Fixed in https://github.com/llvm/llvm-project/pull/208453
+  # Same error on Linux: https://github.com/FEX-Emu/FEX/discussions/6013
+  stdenvArm64 ? pkgs.llvmPackages_23.stdenv,
 }:
 
 let
@@ -22,7 +29,12 @@ let
 
   # See nix/wine.nix for the Wine packages
   wine = import ./nix/wine.nix {
-    inherit pkgs pkgs-x86_64 stdenv;
+    inherit
+      pkgs
+      pkgs-x86_64
+      stdenv
+      stdenvArm64
+      ;
     fex = packages.fex_2611;
     dxmtPrebuilt = packages."dxmt_0.8-589adb7";
     dxmtFromSource = packages."dxmt_0.8-f0f9000";
