@@ -2,37 +2,23 @@
 #
 # SPDX-License-Identifier: MIT
 
-# A function rather than a plain set, because DXMT is more than a source patch: the
-# two winemac patches go into the build, and postInstall puts the prebuilt DXMT DLLs
-# in place of Wine's builtin d3d ones. See README.md for what each part does.
-{ callPackage }:
-
-let
-  dxmt = callPackage ../../dxmt_0.8-589adb7 { };
-in
+# A function, because it also installs DXMT: nix/wine.nix passes the one for this Wine
+{ dxmt }:
 {
-  description = "DXMT 0.80 in place of Wine's builtin d3d DLLs, plus the winemac patches that let Steam and other Chromium/CEF apps draw on the GPU";
-  source = "https://github.com/3Shain/dxmt/releases/tag/v0.80";
-  # Before 11.19 the winemac patches no longer apply (checked against 11.0 to 11.18).
-  # From 11.23 Wine builds natively for ARM64 (pkgs/wine_11_23), and DXMT 0.80 only
-  # ships x86_64 builds, so the range ends there
+  description = "DXMT in place of Wine's builtin d3d DLLs, and Wine's side of it, so that Steam and other Chromium/CEF apps draw on the GPU";
+  source = "https://github.com/3Shain/dxmt";
+  # The patch doesn't apply before 11.19
   ranges = [
     {
       min = "11.19";
-      max = "11.23";
+      max = "12.0";
     }
   ];
   default = true;
 
-  patches = [
-    ./0001-winemac-export-macdrv_functions-for-DXMT.patch
-    ./0002-winemac-cross-process-child-window-metal.patch
-  ];
-
   postInstall = ''
-    wineLib="$out/lib/wine"
-    cp -f ${dxmt}/x86_64-unix/winemetal.so "$wineLib/x86_64-unix/"
-    cp -f ${dxmt}/x86_64-windows/*.dll "$wineLib/x86_64-windows/"
-    cp -f ${dxmt}/i386-windows/*.dll "$wineLib/i386-windows/"
+    for dir in ${dxmt}/*; do
+      cp -f $dir/* $out/lib/wine/$(basename $dir)/
+    done
   '';
 }

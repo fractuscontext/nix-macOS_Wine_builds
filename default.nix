@@ -24,6 +24,8 @@ let
   wine = import ./nix/wine.nix {
     inherit pkgs pkgs-x86_64 stdenv;
     fex = packages.fex_2611;
+    dxmtPrebuilt = packages."dxmt_0.8-589adb7";
+    dxmtFromSource = packages."dxmt_0.8-f0f9000";
   };
 
   packages =

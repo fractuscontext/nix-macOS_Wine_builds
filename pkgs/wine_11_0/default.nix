@@ -19,6 +19,8 @@
   pkgs-x86_64,
   version,
   src,
+  # What the dxmt patch installs
+  dxmt,
 }:
 
 let
@@ -187,8 +189,7 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
   }
   # withPatches, extraPatches and .configure
   // import ../../nix/wine-passthru.nix {
-    inherit lib finalAttrs;
-    inherit (pkgs-aarch64) callPackage;
+    inherit lib finalAttrs dxmt;
   };
 
   meta = {
