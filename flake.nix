@@ -98,6 +98,9 @@
               nix-dylibbundler = inputs.mac-bundler.packages.${system}.default;
               xcrun-metal = inputs.xcrun-metal.packages.${system}.default;
               stdenv = pkgs.callPackage ./nix/ccache-stdenv.nix { };
+              stdenvArm64 = pkgs.callPackage ./nix/ccache-stdenv.nix {
+                inherit (pkgs.llvmPackages_23) stdenv;
+              };
             }
           );
         };
