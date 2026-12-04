@@ -1,11 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # Builds one Wine release twice and releases it as wine-<version>:
-#   wine-<version>.zip          wine_<major>_<minor>, with DXMT where it applies
-#   wine-<version>-patched.zip  wine_<major>_<minor>-patched, with every optional patch
-#                               that applies (see pkgs/wine-patches)
+#   wine-<version>.zip          wine_<major>_<minor>, unpatched
+#   wine-<version>-patched.zip  wine_<major>_<minor>-patched, with DXMT and every optional
+#                               patch that applies (see pkgs/wine-patches)
 # Each goes config -> build -> zip -> WineTest. ARM64 builds (11.23 on) need macOS 27,
 # newer than the runner, so their WineTest is skipped.
 #
@@ -61,9 +61,9 @@ env:
 jobs:
   build:
     runs-on: macos-15
-    # A cold ccache build takes the longest; anything stuck past this (e.g. a prompt
-    # waiting for input) fails instead of running into GitHub's 6-hour default
-    timeout-minutes: 180
+    # A cold build takes the longest, since the ARM64 -patched package also builds LLVM 15,
+    # llvm-mingw and DXMT from source; GitHub's own limit is 360
+    timeout-minutes: 350
     permissions:
       contents: read
     outputs:
@@ -222,10 +222,11 @@ jobs:
         run: |
           notes=""
           if [ "$ARCH" = arm64 ]; then
-            notes="Native ARM64 Wine with FEX for 32-bit x86 programs. Needs macOS 27, and runs only with SIP off and amfi_get_out_of_my_way=1 (see the README)."
+            notes="Native ARM64 Wine with FEX for x86 programs. Needs macOS 27, and runs only with SIP off and amfi_get_out_of_my_way=1 (see the README)."
           else
-            notes="x86_64 Wine with DXMT, run under Rosetta 2. Needs macOS 15 or later."
+            notes="x86_64 Wine, run under Rosetta 2. Needs macOS 15 or later."
           fi
+          notes+=" $TAG.zip is unpatched. $TAG-patched.zip adds DXMT and the patches that Steam needs, among others."
           gh run download "$GITHUB_RUN_ID" -n "$ARTIFACT" -n "$CCACHE_ARTIFACT" -D output
           # An ARM64 run has no WineTest reports, so no artifact for them
           gh run download "$GITHUB_RUN_ID" -n "$WINETEST_ARTIFACT" -D output || true
