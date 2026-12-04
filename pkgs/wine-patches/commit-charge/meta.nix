@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Report a process's real memory use instead of Rosetta's huge address space, so games stop lowering their textures";
@@ -14,5 +14,4 @@
       max = "11.23";
     }
   ];
-  default = true;
 }

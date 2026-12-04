@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Treat the Epic Games Launcher's windows that are left out of the Window menu as having no visible content";
@@ -13,5 +13,4 @@
       max = "12.0";
     }
   ];
-  default = false;
 }

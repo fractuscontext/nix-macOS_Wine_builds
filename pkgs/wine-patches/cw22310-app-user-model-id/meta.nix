@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Support app user model IDs on macOS, so Steam and the Rockstar Games Launcher get one Dock icon, and quitting the Epic Games Launcher quits its web helpers too";
@@ -13,5 +13,4 @@
       max = "11.5";
     }
   ];
-  default = false;
 }

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "CX_FWD_COMPAT_GL_CTX=1 requests forward-compatible OpenGL contexts";
@@ -13,5 +13,4 @@
       max = "11.13";
     }
   ];
-  default = false;
 }

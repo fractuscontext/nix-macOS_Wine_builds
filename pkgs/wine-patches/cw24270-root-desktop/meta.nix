@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Treat a desktop named root like the default desktop in explorer";
@@ -13,5 +13,4 @@
       max = "12.0";
     }
   ];
-  default = false;
 }

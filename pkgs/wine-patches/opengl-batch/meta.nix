@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Batch old-style 32-bit OpenGL calls, which speeds up games like Half-Life under Rosetta (SOJU_GL_BATCH=0 turns it off)";
@@ -12,5 +12,4 @@
       max = "12.0";
     }
   ];
-  default = true;
 }

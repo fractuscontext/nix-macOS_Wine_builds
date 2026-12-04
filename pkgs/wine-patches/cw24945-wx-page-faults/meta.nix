@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Retry write and execute faults on pages that are writable and executable at once, instead of crashing";
@@ -13,5 +13,4 @@
       max = "11.8";
     }
   ];
-  default = false;
 }

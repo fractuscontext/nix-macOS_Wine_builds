@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Stop GTA IV hanging and GTA V crashing when they find an NVIDIA GPU and try to load nvapi";
@@ -13,5 +13,4 @@
       max = "12.0";
     }
   ];
-  default = false;
 }

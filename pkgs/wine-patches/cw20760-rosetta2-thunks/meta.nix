@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Stop 32-bit programs crashing with a page fault at 0x00004ecd under Rosetta (CrossOver hack 20760)";
@@ -14,5 +14,4 @@
       max = "11.23";
     }
   ];
-  default = true;
 }

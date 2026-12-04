@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   description = "Make DXCore's IsPropertySupported report the adapter properties GetProperty supports, instead of always FALSE";
@@ -12,5 +12,4 @@
       max = "12.0";
     }
   ];
-  default = false;
 }

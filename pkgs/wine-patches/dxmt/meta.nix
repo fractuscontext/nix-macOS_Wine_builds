@@ -14,7 +14,6 @@
       max = "12.0";
     }
   ];
-  default = true;
 
   postInstall = ''
     for dir in ${dxmt}/*; do
