@@ -1,0 +1,38 @@
+From 8921bf5e7a2da624374139f2793846aa0a3fdbcf Mon Sep 17 00:00:00 2001
+From: fractuscontext <106440141+fractuscontext@users.noreply.github.com>
+Date: Tue, 1 Dec 2026 02:56:46 +1030
+Subject: [PATCH] fix(d3d11): allow swapchains for windows of other processes
+
+Chromium/CEF renders in a GPU process into a window that belongs to the
+browser process. With wine-darwin-nix's winemac cross-process patch, Wine's
+Mac driver can present there, so warn instead of refusing the swapchain.
+See https://github.com/3Shain/dxmt/issues/141.
+---
+ src/d3d11/d3d11_swapchain.cpp | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/src/d3d11/d3d11_swapchain.cpp b/src/d3d11/d3d11_swapchain.cpp
+index 53559c833..84fcb7b22 100644
+--- a/src/d3d11/d3d11_swapchain.cpp
++++ b/src/d3d11/d3d11_swapchain.cpp
+@@ -1104,12 +1104,16 @@ CreateSwapChain(
+     return DXGI_ERROR_INVALID_CALL;
+   InitReturnPtr(ppSwapChain);
+ 
++  // Chromium/CEF renders in a GPU process into a window that belongs to the
++  // browser process. Wine's Mac driver can present into another process's
++  // window once it carries wine-darwin-nix's winemac cross-process patch
++  // (https://github.com/3Shain/dxmt/issues/141), so the swapchain is no longer
++  // refused here; on a Wine without that patch, creating the Metal view fails
++  // later instead.
+   DWORD window_process_id;
+   GetWindowThreadProcessId(hWnd, &window_process_id);
+-  if (GetProcessId(GetCurrentProcess()) != window_process_id) {
+-    ERR("CreateSwapChain: cross-process swapchain not supported yet");
+-    return E_FAIL;
+-  }
++  if (GetProcessId(GetCurrentProcess()) != window_process_id)
++    WARN("CreateSwapChain: swapchain for a window of another process");
+ 
+   Com<IMTLDXGIDevice> layer_factory;
+   if (FAILED(pDevice->QueryInterface(IID_PPV_ARGS(&layer_factory)))) {

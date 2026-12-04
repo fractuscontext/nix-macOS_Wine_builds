@@ -14,6 +14,7 @@ path = [
     "pkgs/wine-releases.json",
     "docs/index.html",
     "docs/versions.html",
+    "pkgs/**/*.tbd",
 
 ]
 precedence = "aggregate"
