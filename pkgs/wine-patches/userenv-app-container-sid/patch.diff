@@ -1,0 +1,27 @@
+userenv: Add a DeriveAppContainerSidFromAppContainerName stub.
+
+Chromium delay-loads the function and crashed with c06d007f (procedure not found) without it.
+
+--- a/dlls/userenv/userenv.spec
++++ b/dlls/userenv/userenv.spec
+@@ -2,6 +2,7 @@
+ 
+ @ stdcall CreateAppContainerProfile(wstr wstr wstr ptr long ptr)
+ @ stdcall CreateEnvironmentBlock(ptr ptr long)
++@ stdcall DeriveAppContainerSidFromAppContainerName(wstr ptr)
+ @ stdcall DestroyEnvironmentBlock(ptr)
+ @ stdcall EnterCriticalPolicySection(long)
+ @ stdcall ExpandEnvironmentStringsForUserA(ptr str ptr long)
+--- a/dlls/userenv/userenv_main.c
++++ b/dlls/userenv/userenv_main.c
+@@ -725,3 +725,10 @@
+ 
+     return E_NOTIMPL;
+ }
++
++HRESULT WINAPI DeriveAppContainerSidFromAppContainerName(PCWSTR container_name, SID **container_sid)
++{
++    FIXME("(%s, %p): stub\n", debugstr_w(container_name), container_sid);
++
++    return E_NOTIMPL;
++}
