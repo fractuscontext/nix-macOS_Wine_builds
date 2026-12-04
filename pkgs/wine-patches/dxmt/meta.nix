@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # A function rather than a plain set, because DXMT is more than a source patch: the
 # two winemac patches go into the build, and postInstall puts the prebuilt DXMT DLLs
@@ -8,7 +8,7 @@
 { callPackage }:
 
 let
-  dxmt = callPackage ./dxmt.nix { };
+  dxmt = callPackage ../../dxmt_0.8-589adb7 { };
 in
 {
   description = "DXMT 0.80 in place of Wine's builtin d3d DLLs, plus the winemac patches that let Steam and other Chromium/CEF apps draw on the GPU";

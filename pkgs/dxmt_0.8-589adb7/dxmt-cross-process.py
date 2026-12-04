@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 """Let prebuilt DXMT v0.80 create swapchains for windows of other processes.
 
@@ -14,8 +14,8 @@ another process:
     }
 
 Chromium/CEF (Steam's UI) renders in a GPU process into the browser process's
-window, so it always hits this. With patches/0002 next to this script winemac can present
-there, so the `jne` into the error branch is replaced by a NOP of the same length,
+window, so it always hits this. With the winemac patch 0002 in pkgs/wine-patches/dxmt it can
+present there, so the `jne` into the error branch is replaced by a NOP of the same length,
 which is what the source-level fix in https://github.com/3Shain/dxmt/issues/141
 does. Every file is checked against its known hash and the bytes around the branch;
 anything else (a DXMT bump) fails the build instead of corrupting a DLL.
