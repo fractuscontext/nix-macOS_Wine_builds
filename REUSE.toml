@@ -13,7 +13,6 @@ path = [
     "_sources/*",
     "pkgs/wine-releases.json",
     "docs/index.html",
-    "docs/versions.html",
     "pkgs/**/*.tbd",
 
 ]
