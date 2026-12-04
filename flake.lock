@@ -152,8 +152,25 @@
         "git-hooks": "git-hooks",
         "mac-bundler": "mac-bundler",
         "nixpkgs": "nixpkgs",
-        "nixpkgs-darwin": "nixpkgs-darwin"
+        "nixpkgs-darwin": "nixpkgs-darwin",
+        "xcrun-metal": "xcrun-metal"
       }
+    },
+    "xcrun-metal": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "path": "./xcrun-metal",
+        "type": "path"
+      },
+      "original": {
+        "path": "./xcrun-metal",
+        "type": "path"
+      },
+      "parent": []
     }
   },
   "root": "root",

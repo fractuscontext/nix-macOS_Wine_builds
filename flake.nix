@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 {
   inputs = {
@@ -15,6 +15,11 @@
     mac-bundler = {
       url = "path:./nix-dylibbundler";
       inputs.nixpkgs.follows = "nixpkgs-darwin";
+    };
+
+    xcrun-metal = {
+      url = "path:./xcrun-metal";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     git-hooks = {
@@ -91,6 +96,7 @@
               inherit pkgs;
               pkgs-x86_64 = inputs.nixpkgs-darwin.legacyPackages.x86_64-darwin;
               nix-dylibbundler = inputs.mac-bundler.packages.${system}.default;
+              xcrun-metal = inputs.xcrun-metal.packages.${system}.default;
               stdenv = pkgs.callPackage ./nix/ccache-stdenv.nix { };
             }
           );

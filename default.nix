@@ -13,6 +13,7 @@
 #   fex_2611, create-portable-fex FEX, and a zip of it for ARM64 Wine outside Nix
 #   llvm_15-x86_64, llvm_15-arm64 LLVM 15 static libraries, which DXMT links
 #   mingw-w64, llvm-mingw         Windows C runtime and compiler, with ARM64EC support
+#   xcrun-metal                   Metal shader compiler that doesn't need Xcode
 #   wine-checks-wrapper, create-portable
 #   amfi-allow                    run a restricted-entitlement binary with AMFI on (cdhash allowlist)
 # These are what the release zips wine-<version>.zip and wine-<version>-patched.zip
@@ -23,6 +24,8 @@
   # release that still has it, as the flake does with nixpkgs-26.05-darwin
   pkgs-x86_64 ? throw "default.nix: pass pkgs-x86_64, an x86_64-darwin package set from nixpkgs 26.05 or earlier (e.g. nixpkgs-26.05-darwin)",
   nix-dylibbundler ? null,
+  # Metal shader compiler that doesn't need Xcode
+  xcrun-metal ? throw "default.nix: pass xcrun-metal, the package of the flake in ./xcrun-metal",
   # The stdenv Wine takes its compiler from; pass a ccacheStdenv to build through ccache
   stdenv ? pkgs.stdenv,
 }:
@@ -126,7 +129,7 @@ lib.listToAttrs (
   llvm_15-x86_64 = llvm_15 "x86_64" pkgs-x86_64;
   llvm_15-arm64 = llvm_15 "arm64" pkgs;
 
-  inherit mingw-w64 llvm-mingw;
+  inherit mingw-w64 llvm-mingw xcrun-metal;
 
   fex_2611 = fex;
   create-portable-fex = pkgs.callPackage ./pkgs/create-portable-fex { inherit fex; };
