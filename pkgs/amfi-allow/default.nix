@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # amfi-allow (https://github.com/Lakr233/amfi-allow): lets an ad-hoc signed binary
 # carry a restricted entitlement with AMFI left on, by allowlisting its cdhash in
@@ -8,7 +8,7 @@
 # (wine.app/Contents/MacOS/wine) asks for com.apple.developer.cross-architecture-support,
 # which normally needs a provisioning profile, so an ad-hoc build is killed at launch
 # unless SIP and AMFI are off; allowlisting its cdhash lets AMFI stay on and SIP keep
-# everything but debugging restrictions. See the README's "Keeping AMFI on" section.
+# everything but debugging restrictions. See "Keeping AMFI on" in docs/amfi-debugging.md.
 #
 # Built as upstream's Makefile does: arm64e, the macOS SDK, ad-hoc signed. The tool
 # resolves every address and ivar offset from the live runtime, so the SDK version only
