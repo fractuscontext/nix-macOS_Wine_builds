@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # Wine WoW64 (x86_64 + i386) for macOS, the recipe for Wine 11.0 to 11.22, built from a
-# release tarball (version and src come from the caller; default.nix passes the
+# release tarball (version and src come from the caller; nix/wine.nix passes the
 # upstream pin or an entry of pkgs/wine-releases.json). Build tools come from
 # pkgs-aarch64 and run natively on Apple Silicon, while the libraries and SDK come from
 # pkgs-x86_64; Wine's generated Intel tools and configure probes run under Rosetta.

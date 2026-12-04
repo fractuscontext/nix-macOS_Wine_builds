@@ -1,18 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
-# Which Wine releases something supports, shared by the Wine recipes in default.nix and
-# the patches in pkgs/wine-patches. Both describe their support the same way:
+# Which Wine releases a patch in pkgs/wine-patches supports, as its meta.nix says:
 #   ranges   = [ { min = "11.0"; max = "12.0"; } ];  min inclusive, max exclusive,
 #                                                     and max = null means no upper bound
 #   versions = [ "12.0" ];                            single releases, checked one by one
 { lib }:
 
 {
-  # range "11.0" "12.0" -> { min = "11.0"; max = "12.0"; }, so a range fits on one line
-  range = min: max: { inherit min max; };
-
   # accepts "11.23" { ranges = ...; versions = ...; } -> bool
   accepts =
     version:

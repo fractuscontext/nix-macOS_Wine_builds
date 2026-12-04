@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # Native ARM64 Wine for macOS, the recipe for Wine 11.23 onwards (version and src come
-# from the caller; default.nix passes the upstream pin or an entry of
+# from the caller; nix/wine.nix passes the upstream pin or an entry of
 # pkgs/wine-releases.json). 11.23 added ARM64 macOS support, which needs macOS 27, so
 # the Unix side is aarch64 and links against the same nixpkgs it builds with. The PE
 # side is ARM64X (arm64ec plus aarch64) and i386. x86 programs run through the
@@ -80,8 +80,9 @@ pkgs-aarch64.stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "wine";
   inherit version src;
 
-  # Wine on macOS doesn't fill the ARM64 ID registers, which FEX reads its host features
-  # from; without them x86 programs lose SSE4.2 and AES, and FEX its fast atomics
+  # Part of FEX support, not an optional patch: Wine on macOS doesn't fill the ARM64 ID
+  # registers, which FEX reads its host features from. Without them x86 programs lose SSE4.2
+  # and AES, and FEX its fast atomics
   patches = [ ./macos-id-regs.patch ];
 
   strictDeps = true;
