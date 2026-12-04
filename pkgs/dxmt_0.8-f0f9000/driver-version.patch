@@ -1,0 +1,21 @@
+dxgi: Report a driver version that isn't negative.
+
+CheckInterfaceSupport returned ~0, which is -1 as a LARGE_INTEGER. Dawn, Chromium's WebGPU
+implementation, aborts on a negative driver version, so CEF's GPU process crashed whenever
+it listed WebGPU adapters, for example on chrome://gpu. I hate this. Why???
+
+--- a/src/dxgi/dxgi_adapter.cpp
++++ b/src/dxgi/dxgi_adapter.cpp
+@@ -210,9 +210,10 @@
+       hr = S_OK;
+
+     // We can't really reconstruct the version numbers
+-    // returned by Windows drivers from Metal
++    // returned by Windows drivers from Metal. The highest one has to stay
++    // positive, because Dawn aborts on a negative version.
+     if (SUCCEEDED(hr) && umd_version)
+-      umd_version->QuadPart = ~0ull;
++      umd_version->QuadPart = INT64_MAX;
+
+     if (FAILED(hr)) {
+       Logger::err("DXGI: CheckInterfaceSupport: Unsupported interface");

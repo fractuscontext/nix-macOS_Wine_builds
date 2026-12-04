@@ -1,0 +1,129 @@
+Build without Xcode's Metal compiler. DXMT's own shaders are embedded as source, which
+Metal compiles when the device is created, rather than as a compiled library. The helper
+functions linked into translated shaders are compiled by xcrun-metal, whose output is for
+the build machine's macOS version, so they are adapted to the target of the shader.
+
+--- a/src/airconv/airconv_context.cpp
++++ b/src/airconv/airconv_context.cpp
+@@ -181,6 +181,10 @@
+   removeNamedMetadata(*module, "air.source_file_name");
+   removeNamedMetadata(*module, "llvm.ident");
+   removeNamedMetadata(*module, "llvm.module.flags");
++  module->setTargetTriple(M.getTargetTriple());
++  for (auto &F : *module)
++    if (F.getName().startswith("dxmt.air."))
++      F.setName(F.getName().drop_front(strlen("dxmt.")).str());
+ 
+   llvm::Linker::linkModules(M, std::move(module), Linker::LinkOnlyNeeded);
+ };
+--- a/src/airconv/shaders/air_tessellation.metal
++++ b/src/airconv/shaders/air_tessellation.metal
+@@ -2,6 +2,13 @@
+ 
+ using namespace metal;
+ 
++// Metal's own functions compile to the form that the build machine's macOS expects, which
++// has more arguments from macOS 27 on. DXMT's shaders target macOS 14, so call that form.
++// Metal reserves the "air." names, and linkShader removes the "dxmt." in front of them.
++int air_atomic_add(threadgroup int *object, int operand, int order, int scope, bool is_volatile)
++    asm("dxmt.air.atomic.local.add.s.i32");
++__attribute__((convergent)) void air_simdgroup_barrier(int flags, int scope) asm("dxmt.air.simdgroup.barrier");
++
+ enum class partitioning {
+   integer,
+   pow2,
+@@ -150,7 +157,7 @@
+ 
+ int
+ get_next_index(threadgroup int *out_count) {
+-  return atomic_fetch_add_explicit(reinterpret_cast<threadgroup atomic_int *>(out_count), 1, memory_order_relaxed);
++  return air_atomic_add(out_count, 1, 0, 1, true);
+ }
+ 
+ template <partitioning partition>
+@@ -637,7 +644,7 @@
+ template <partitioning partition>
+ domain_location
+ get_domain_location_impl(int workload_index, int thread_index, object_data int *data) {
+-  simdgroup_barrier(mem_flags::mem_none);
++  air_simdgroup_barrier(0, 1);
+ 
+   domain_location ret{float2(0), false, false};
+   object_data TessMeshWorkload &workload = ((object_data TessMeshWorkload *)data)[workload_index];
+@@ -651,7 +658,7 @@
+     ret.uv = (float2)get_domain_point<partition>(workload, thread_index);
+   }
+ 
+-  simdgroup_barrier(mem_flags::mem_none);
++  air_simdgroup_barrier(0, 1);
+   ret.iterate = simd_all(ret.active);
+ 
+   return ret;
+--- a/src/dxmt/dxmt_command.cpp
++++ b/src/dxmt/dxmt_command.cpp
+@@ -13,7 +13,7 @@
+ 
+ InternalCommandLibrary::InternalCommandLibrary(WMT::Device device) {
+   WMT::Reference<WMT::Error> error;
+-  library_ = device.newLibrary(dxmt_command, dxmt_command_len, error);
++  library_ = device.newLibraryWithSource({(const char *)dxmt_command, dxmt_command_len}, error);
+ 
+   if (error) {
+     ERR("Failed to create internal command library: ", error.description().getUTF8String());
+--- a/src/dxmt/dxmt_command.metal
++++ b/src/dxmt/dxmt_command.metal
+@@ -20,7 +20,27 @@
+ #include <metal_common>
+ #include <metal_texture>
+ #include <metal_math>
+-#include "dxmt_command_constants.hpp"
++#pragma once
++
++#ifdef __METAL__
++#define CONSTANT constant
++#else
++#define CONSTANT
++#endif
++
++namespace dxmt {
++
++constexpr CONSTANT auto kCustomBufferArgumentIndex0 = 30;
++constexpr CONSTANT auto kCustomBufferArgumentIndex1 = 29;
++
++constexpr CONSTANT auto kPresentFCIndex_BackbufferSizeMatched = 0x100;
++constexpr CONSTANT auto kPresentFCIndex_BackbufferIsSRGB = 0x103;
++constexpr CONSTANT auto kPresentFCIndex_HDRPQ = 0x101;
++constexpr CONSTANT auto kPresentFCIndex_WithHDRMetadata = 0x102;
++constexpr CONSTANT auto kPresentFCIndex_BackbufferIsMS = 0x104;
++constexpr CONSTANT auto kPresentFCIndex_GammaEnabled = 0x105;
++
++} // namespace dxmt
+ 
+ using namespace metal;
+ using namespace dxmt;
+--- a/src/dxmt/meson.build
++++ b/src/dxmt/meson.build
+@@ -29,11 +29,7 @@
+   'dxmt_command.metal'
+ ]
+ 
+-dxmt_shaders_ir = metalir_generator.process(dxmt_shaders)
+-
+-dxmt_shaders_lib = metallib_generator.process(dxmt_shaders_ir)
+-
+-dxmt_shaders_header = hexdump_generator.process(dxmt_shaders_lib)
++dxmt_shaders_header = hexdump_generator.process(dxmt_shaders)
+ 
+ dxmt_lib = static_library('dxmt', dxmt_src, dxmt_shaders_header, dxmt_version,
+   dependencies        : [ util_dep, airconv_forward_dep, winemetal_dep ],
+--- a/src/winemetal/unix/winemetal_unix.c
++++ b/src/winemetal/unix/winemetal_unix.c
+@@ -3145,7 +3145,7 @@
+   struct unixcall_mtldevice_newlibrarywithsource *params = obj;
+   id<MTLDevice> device = (id<MTLDevice>)params->device;
+   NSString *source =
+-      [[NSString alloc] initWithBytes:params->source.ptr length:params->length encoding:NSASCIIStringEncoding];
++      [[NSString alloc] initWithBytes:params->source.ptr length:params->length encoding:NSUTF8StringEncoding];
+   NSError *err = NULL;
+   MTLCompileOptions * options = [[MTLCompileOptions alloc] init];
+   options.languageVersion = MTLLanguageVersion3_1;

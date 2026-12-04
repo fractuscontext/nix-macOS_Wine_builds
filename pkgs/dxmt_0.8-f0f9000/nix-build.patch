@@ -1,0 +1,25 @@
+Build in Nix: the source has no git history to take the version from, and LLVM is built
+without the libraries left out here.
+
+--- a/meson.build
++++ b/meson.build
+@@ -140,7 +140,7 @@
+ add_project_arguments('-DDXMT_PAGE_SIZE=4096', language: 'cpp')
+ 
+ dxmt_version = vcs_tag(
+-  command: ['git', 'describe', '--always'],
++  command: ['echo', 'f0f9000'],
+   input:  'version.h.in',
+   output: 'version.h',
+ )
+--- a/src/airconv/darwin/meson.build
++++ b/src/airconv/darwin/meson.build
+@@ -11,7 +11,7 @@
+ 
+ llvm_ld_flags_darwin = [
+   '-L'+join_paths(native_llvm_path, 'lib'),
+-  '-lm', '-lz', '-lcurses', '-lxml2'
++  '-lm'
+ ]
+ 
+ if native_llvm_path.startswith('/usr/local/opt') or native_llvm_path.startswith('/opt/homebrew/opt')
