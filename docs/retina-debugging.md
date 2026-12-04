@@ -14,7 +14,9 @@ Set `WINE` to the Wine you want to test first. That's `result/bin/wine` after `n
 export WINE=./wine-<version>/bin/wine
 ```
 
-Wine draws at the scaled resolution by default, which looks blurry on a Retina display. To draw at the full resolution, turn on Retina mode and double the DPI from 96 to 192, so that windows keep their usual size:
+The `-patched` builds draw at full resolution in new prefixes, through the [`retina-mode`](../pkgs/wine-patches/retina-mode/) patch. To get it in a prefix that you made before, run `"$WINE" wineboot -u`.
+
+Plain Wine draws at the scaled resolution, which looks blurry on a Retina display. To draw at full resolution, turn on Retina mode and double the DPI from 96 to 192, so that windows keep their usual size:
 
 ```bash
 "$WINE" reg add 'HKCU\Software\Wine\Mac Driver' /v RetinaMode /t REG_SZ /d Y /f
@@ -22,4 +24,4 @@ Wine draws at the scaled resolution by default, which looks blurry on a Retina d
 "$(dirname "$WINE")/wineserver" -k    # closes every Windows program that's open
 ```
 
-This applies the next time you start Wine. If a game has the wrong size or the mouse is off, set `RetinaMode` back to `N`.
+This applies the next time you start Wine. If a game has the wrong size or the mouse is off, or everything looks twice as big on a monitor that isn't Retina, set `RetinaMode` back to `N` and `LogPixels` back to `96` the same way.
