@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # NUR-style entry point: every package in pkgs/, called with one nixpkgs (the
 # aarch64-darwin build host). The flake passes everything below; create-portable only
@@ -11,6 +11,8 @@
 #   wine_<major>_<minor>-patched  the same plus every optional patch that applies
 #   wine-unstable[-patched]       the newest release
 #   fex_2611, create-portable-fex FEX, and a zip of it for ARM64 Wine outside Nix
+#   llvm_15-x86_64, llvm_15-arm64 LLVM 15 static libraries, which DXMT links
+#   mingw-w64, llvm-mingw         Windows C runtime and compiler, with ARM64EC support
 #   wine-checks-wrapper, create-portable
 #   amfi-allow                    run a restricted-entitlement binary with AMFI on (cdhash allowlist)
 # These are what the release zips wine-<version>.zip and wine-<version>-patched.zip
@@ -56,6 +58,18 @@ let
   # FEX's x86 emulator DLLs for the ARM64 recipe: libarm64ecfex.dll (x86_64) and
   # libwow64fex.dll (32-bit x86)
   fex = pkgs.callPackage ./pkgs/fex_2611 { };
+
+  # Windows toolchain that can build ARM64EC, which nixpkgs' own can't yet
+  mingw-w64 = pkgs.callPackage ./pkgs/mingw-w64 { };
+  llvm-mingw = pkgs.callPackage ./pkgs/llvm-mingw { inherit mingw-w64; };
+
+  # LLVM 15 static libraries for a macOS architecture, whose package set has clang's runtime
+  llvm_15 =
+    arch: archPkgs:
+    pkgs.callPackage ./pkgs/llvm_15 {
+      inherit arch;
+      inherit (archPkgs.llvmPackages) compiler-rt;
+    };
 
   # Builds a release with the recipe that accepts it. Each recipe only gets the
   # arguments it asks for, so the ARM64 one never forces the x86_64-darwin package set
@@ -108,6 +122,11 @@ lib.listToAttrs (
 // {
   wine-unstable = plain newest;
   wine-unstable-patched = patched newest;
+
+  llvm_15-x86_64 = llvm_15 "x86_64" pkgs-x86_64;
+  llvm_15-arm64 = llvm_15 "arm64" pkgs;
+
+  inherit mingw-w64 llvm-mingw;
 
   fex_2611 = fex;
   create-portable-fex = pkgs.callPackage ./pkgs/create-portable-fex { inherit fex; };
