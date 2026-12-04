@@ -1,25 +1,25 @@
 # SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 #
-# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-License-Identifier: MIT
 
 # The passthru every Wine recipe in pkgs/wine_11_* shares, so a new recipe gets
 # withPatches and .configure without copying them:
 #   passthru = { ... } // import ../../nix/wine-passthru.nix {
 #     inherit lib finalAttrs;
-#     inherit (pkgs-aarch64) callPackage;
+#     inherit dxmt;
 #   };
-# callPackage builds what a patch needs besides its diff (DXMT's prebuilt DLLs).
+# dxmt is the DXMT that the dxmt patch installs.
 {
   lib,
   finalAttrs,
-  callPackage,
+  dxmt,
 }:
 
 let
   inherit (import ./version-ranges.nix { inherit lib; }) accepts;
 
   # The optional patches in pkgs/wine-patches, by folder name
-  optionalPatches = import ../pkgs/wine-patches { inherit lib callPackage; };
+  optionalPatches = import ../pkgs/wine-patches { inherit lib dxmt; };
 in
 {
   # Names of the optional patches this build carries (see withPatches)
@@ -61,7 +61,7 @@ in
         inherit all;
         defaults = lib.filter (p: p.default) all;
       };
-      # Patches the build already carries (DXMT in wine_11_22) are skipped
+      # Patches the build already carries are skipped
       chosen = lib.filter (p: !lib.elem p.name finalAttrs.passthru.extraPatches) (
         map (
           p:
@@ -151,6 +151,8 @@ in
     dontBuild = true;
     dontInstall = true;
     dontFixup = true;
+    # Never runs, and would build what it installs, such as DXMT
+    postInstall = "";
     postConfigure = ''
       mkdir -p $out
       cp config.log $out/

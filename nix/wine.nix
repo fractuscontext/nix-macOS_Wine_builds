@@ -4,13 +4,16 @@
 
 # Every Wine release, as two packages:
 #   wine_<major>_<minor>          unpatched
-#   wine_<major>_<minor>-patched  with every patch in pkgs/wine-patches that applies
+#   wine_<major>_<minor>-patched  with DXMT and every patch in pkgs/wine-patches that applies
 # wine-unstable and wine-unstable-patched are the newest release.
 {
   pkgs,
   pkgs-x86_64,
   stdenv,
   fex,
+  # DXMT for x86_64 Wine, and the one for ARM64 Wine
+  dxmtPrebuilt,
+  dxmtFromSource,
 }:
 
 let
@@ -33,6 +36,13 @@ let
     if isArm64 version then
       pkgs.callPackage ../pkgs/wine_11_23 {
         pkgs-aarch64 = pkgs;
+        dxmt = pkgs.symlinkJoin {
+          name = "dxmt-arm64";
+          paths = [
+            dxmtFromSource.arm64
+            dxmtFromSource.i386
+          ];
+        };
         inherit
           stdenv
           fex
@@ -43,6 +53,7 @@ let
     else
       pkgs.callPackage ../pkgs/wine_11_0 {
         pkgs-aarch64 = pkgs;
+        dxmt = dxmtPrebuilt;
         inherit
           pkgs-x86_64
           stdenv
