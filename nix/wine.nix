@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 # Every Wine release, as two packages:
-#   wine_<major>_<minor>          with DXMT where it applies (11.19 to 11.22)
+#   wine_<major>_<minor>          unpatched
 #   wine_<major>_<minor>-patched  with every patch in pkgs/wine-patches that applies
 # wine-unstable and wine-unstable-patched are the newest release.
 {
@@ -53,16 +53,10 @@ let
   wines = map build releases;
 
   # Patches that no longer apply to a new release are skipped
-  isDxmt = p: p.name == "dxmt";
-  plain = wine: (wine.withPatches (ps: lib.filter isDxmt ps.all)).overrideAttrs { pname = "wine"; };
-  patch =
-    wine:
-    (wine.tryPatches (ps: lib.filter isDxmt ps.all ++ lib.filter (p: !isDxmt p) ps.all)).overrideAttrs {
-      pname = "wine-patched";
-    };
+  patch = wine: (wine.tryPatches (ps: ps.all)).overrideAttrs { pname = "wine-patched"; };
 
   packagesFor = name: wine: {
-    ${name} = plain wine;
+    ${name} = wine;
     "${name}-patched" = patch wine;
   };
 in
