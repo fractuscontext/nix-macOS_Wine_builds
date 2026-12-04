@@ -29,6 +29,9 @@ let
   packages =
     wine.packages
     // {
+      # DXMT runs Direct3D 10 and 11 on Metal. This is upstream's prebuilt release
+      "dxmt_0.8-589adb7" = callPackage ./pkgs/dxmt_0.8-589adb7 { };
+
       # What DXMT is built with: a Metal shader compiler, a Windows compiler that supports
       # ARM64EC, and LLVM 15 for each kind of Mac
       inherit xcrun-metal;

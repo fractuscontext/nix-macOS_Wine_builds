@@ -1,7 +1,7 @@
 <!--
 SPDX-FileCopyrightText: 2026 Claire Tam <claire2026t@posteo.net>
 
-SPDX-License-Identifier: GPL-3.0-only
+SPDX-License-Identifier: MIT
 -->
 
 <!-- markdownlint-disable MD013 -->
@@ -21,7 +21,7 @@ It bridges the gap with two Wine patches, a binary patch, and a `postInstall` st
 | --- | --- |
 | [`0001-winemac-export-macdrv_functions-for-DXMT`](0001-winemac-export-macdrv_functions-for-DXMT.patch) | Exports the `macdrv_functions` table, so DXMT can present frames into macOS windows |
 | [`0002-winemac-cross-process-child-window-metal`](0002-winemac-cross-process-child-window-metal.patch) | Lets a dedicated GPU process present into another process's child window, as Chromium/CEF requires ([DXMT #141](https://github.com/3Shain/dxmt/issues/141)) |
-| [`dxmt-cross-process.py`](dxmt-cross-process.py) | NOPs the check in the prebuilt DXMT v0.80 `d3d11.dll` (64- and 32-bit) that still refuses cross-process swapchains |
+| [`dxmt-cross-process.py`](../../dxmt_0.8-589adb7/dxmt-cross-process.py) | NOPs the check in the prebuilt DXMT v0.80 `d3d11.dll` (64- and 32-bit) that still refuses cross-process swapchains |
 
 Both Wine patches are rebased from [codeWonderland/neutron](https://github.com/codeWonderland/neutron) (MIT, AI-assisted per its author), and each patch's header has the details.
 
@@ -33,4 +33,4 @@ The binary patch checks each DLL's hash and the bytes around the branch before i
 
 When a new Wine release still builds with the x86_64 recipe, check the patches against it with `nix build .#wine_11_<minor>-darwin.configure` after adding it to the range, because a patch that stops applying fails the build in its patch phase.
 
-[`meta.nix`](meta.nix) is a function rather than a plain attribute set, because this patch needs more than a diff: it sets `patches` to the two Wine patches, and `postInstall` to the step that copies [`dxmt.nix`](dxmt.nix)'s DLLs into the build. Moving to a newer DXMT means updating `dxmt.nix`, the binary patch's offsets and the range here.
+[`meta.nix`](meta.nix) is a function rather than a plain attribute set, because this patch needs more than a diff: it sets `patches` to the two Wine patches, and `postInstall` to the step that copies [`dxmt_0.8-589adb7`](../../dxmt_0.8-589adb7/default.nix)'s DLLs into the build. Moving to a newer DXMT means updating that package, the binary patch's offsets and the range here.
