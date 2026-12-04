@@ -171,6 +171,7 @@ DXMT's shaders need the GPU to compile, so keep `sandbox` off in `nix.conf`, whi
 | **MoltenVK / KosmicKrisp / DXMT** | [Are the Vulkan and Direct3D 11 backends loaded?](docs/dxmt-verification.md) |
 | **Steam / CEF** | [Why does out-of-process GPU rendering fail?](docs/steam-cef-debugging.md) |
 | **AMFI & Wine 11.23+** | [Why is the ARM64 loader stopped with `Killed: 9`?](docs/amfi-debugging.md) |
+| **Secur32 / Clang** | [Why does `Secur32.dll` fail to initialize in x86_64 programs?](docs/secur32-clang-debugging.md) |
 | **Wine (winemac.drv)** | [How do we render at native Retina resolution?](docs/retina-debugging.md) |
 | **Wine (GnuTLS)** | [Why do TLS connections fail?](docs/gnutls-debugging.md) |
 | **Wine (GStreamer)** | [Why does prefix startup fail on `kernel32.dll` (`c0000135`)?](docs/gstreamer-debugging.md) |
