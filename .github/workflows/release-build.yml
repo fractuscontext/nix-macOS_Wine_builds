@@ -121,7 +121,7 @@ jobs:
         env:
           PACKAGE: ${{ steps.version.outputs.package }}
           PATCHED_PACKAGE: ${{ steps.version.outputs.patched-package }}
-        run: nix build -L --no-link ".#$PACKAGE.configure" ".#$PATCHED_PACKAGE.configure"
+        run: nix build -L --no-link ".#ccache.$PACKAGE.configure" ".#ccache.$PATCHED_PACKAGE.configure"
 
       # Nix compiles and runs `make install` inside the one derivation
       - name: Build
@@ -130,8 +130,8 @@ jobs:
           PACKAGE: ${{ steps.version.outputs.package }}
           PATCHED_PACKAGE: ${{ steps.version.outputs.patched-package }}
         run: |
-          out=$(nix build -L --no-link --print-out-paths ".#$PACKAGE")
-          patched=$(nix build -L --no-link --print-out-paths ".#$PATCHED_PACKAGE")
+          out=$(nix build -L --no-link --print-out-paths ".#ccache.$PACKAGE")
+          patched=$(nix build -L --no-link --print-out-paths ".#ccache.$PATCHED_PACKAGE")
           if [ -d "$out/lib/wine/x86_64-unix" ]; then arch=x86_64; else arch=arm64; fi
           { echo "out=$out"; echo "patched=$patched"; echo "arch=$arch"; } >> "$GITHUB_OUTPUT"
 

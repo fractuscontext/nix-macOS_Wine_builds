@@ -51,6 +51,19 @@
           system,
           ...
         }:
+        let
+          wineDarwin =
+            args:
+            import ./default.nix (
+              {
+                inherit pkgs;
+                pkgs-x86_64 = inputs.nixpkgs-darwin.legacyPackages.x86_64-darwin;
+                nix-dylibbundler = inputs.mac-bundler.packages.${system}.default;
+                xcrun-metal = inputs.xcrun-metal.packages.${system}.default;
+              }
+              // args
+            );
+        in
         {
           # Exposed as checks.<system>.pre-commit, so `nix flake check` runs the hooks
           pre-commit.settings.hooks = {
@@ -91,18 +104,19 @@
           };
 
           # Wine builds only on aarch64-darwin; the other systems exist for the dev shell
-          packages = lib.optionalAttrs (system == "aarch64-darwin") (
-            import ./default.nix {
-              inherit pkgs;
-              pkgs-x86_64 = inputs.nixpkgs-darwin.legacyPackages.x86_64-darwin;
-              nix-dylibbundler = inputs.mac-bundler.packages.${system}.default;
-              xcrun-metal = inputs.xcrun-metal.packages.${system}.default;
+          packages = lib.optionalAttrs (system == "aarch64-darwin") (wineDarwin { });
+
+          # The same packages, but Wine and DXMT compile through ccache, which needs a folder
+          # outside the Nix store (see nix/ccache-config.nix): nix build .#ccache.wine_11_22
+          legacyPackages = lib.optionalAttrs (system == "aarch64-darwin") {
+            ccache = wineDarwin {
               stdenv = pkgs.callPackage ./nix/ccache-stdenv.nix { };
               stdenvArm64 = pkgs.callPackage ./nix/ccache-stdenv.nix {
                 inherit (pkgs.llvmPackages_23) stdenv;
               };
-            }
-          );
+              ccacheConfig = import ./nix/ccache-config.nix;
+            };
+          };
         };
     };
 }
